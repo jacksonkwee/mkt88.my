@@ -28,7 +28,7 @@ const FEEDS = ["http://cloud.live4d.sg/api/sg4d/jlive", "http://alpha2.live4d.sg
  * miss a short-lived value.
  */
 const WATCH_MS = Number(process.env.SG_WATCH_MS || 25 * 60 * 1000);
-const POLL_MS = Number(process.env.SG_POLL_MS || 30 * 1000);
+const POLL_MS = Number(process.env.SG_POLL_MS || 5 * 1000);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const isoOf = (yyyymmdd) => yyyymmdd.slice(0, 4) + "-" + yyyymmdd.slice(4, 6) + "-" + yyyymmdd.slice(6, 8);

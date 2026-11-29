@@ -10,7 +10,7 @@ import { after } from "next/server";
 import { jackpotCardFields } from "./jackpot-feed";
 import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
-import { sgHeadlineCard } from "./sg-headline.mjs";
+import { sgBoardHasAnyNumber, sgHeadlineCard } from "./sg-headline.mjs";
 /**
  * Server-side live snapshot: keeps a warm copy of every result card and of the
  * Perdana / Lucky HariHari draws so pages can render the CURRENT numbers in
@@ -2064,7 +2064,7 @@ const MANUAL_CLEAR: Record<string, string[]> = {
  * (reported 17 Oct 2026).
  *
  * Firestore is already the shared store for the admin settings. The newest
- * board is written there once a main prize is in, and every instance
+ * board is written there once any prize group is in, and every instance
  * reads it while building - so one instance can no longer take the card back.
  */
 const SG_GUARD_DOC = "state/sg4d";
@@ -2085,11 +2085,7 @@ function sgDash(v?: string): boolean {
   return !v || /^----+$/.test(String(v).trim());
 }
 function sgHasAnyLive(b?: Record<string, string> | null): boolean {
-  if (!b) return false;
-  if (["first_prize", "second_prize", "third_prize"].some((k) => !!b[k] && !sgDash(b[k]))) return true;
-  // live4d.sg reveals the ten specials before it picks 1st/2nd/3rd from them.
-  // A special-only board is the live draw, not a stale bottom-only board.
-  return Array.from({ length: 10 }, (_, i) => b["special-" + (i + 1)]).some((v) => !!v && !sgDash(v));
+  return sgBoardHasAnyNumber(b);
 }
 /** Same draw: keep every number already known, add the newly published ones. */
 function sgMerge(base: Record<string, string>, next: Record<string, string>): Record<string, string> {
@@ -2629,29 +2625,15 @@ export async function buildSnapshot(): Promise<Snapshot> {
   if (sgParts.length) {
     const isDashVal = (v: string) => /^----+$/.test(String(v || "").trim());
     /**
-     * A newer DATE is only a result once at least one main prize is in.
+     * A newer DATE is a live draw as soon as ANY prize group has a number.
      *
-     * live4d.sg opens a new draw entry the moment the draw starts: today's date
-     * with an empty list, then publishes a few consolations, then clears them
-     * again. Treating ANY number as a live draw switched to today with 1st,
-     * 2nd and 3rd still blank and only the bottom rows filled. The next build
-     * saw no numbers for that date and fell back to the previous draw, so the
-     * card appeared to lose its top half and then jump back a draw (reported
-     * 17 Oct 2026).
-     *
-     * A special is enough to move to the new draw: live4d.sg reveals the ten
-     * specials first and only picks 1st/2nd/3rd at the end. A board with only
-     * consolations and no specials/main prizes is still refused - that was the
-     * broken half-board reported on 17 Oct 2026.
+     * live4d.sg opens a new draw entry with today's date, then reveals the
+     * starter and consolation groups before it publishes 1st/2nd/3rd. Waiting
+     * for a main prize hid that live board and left the previous draw on screen.
+     * A date with no numbers at all is still not enough.
      */
     const hasAnyLiveNumber = (b?: Record<string, string>): boolean => {
-      if (!b) return false;
-      if (["first_prize", "second_prize", "third_prize"].some((k) => {
-        const v = b[k];
-        return !!v && !isDashVal(v);
-      })) return true;
-      return Array.from({ length: 10 }, (_, i) => b["special-" + (i + 1)])
-        .some((v) => !!v && !isDashVal(v));
+      return sgBoardHasAnyNumber(b);
     };
     let newest = Math.max(refDay, ...sgParts.map((p) => sgDay(p)));
     if (newest > refDay && !sgParts.some((p) => sgDay(p) === newest && hasAnyLiveNumber(p))) {

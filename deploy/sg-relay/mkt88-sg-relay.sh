@@ -5,7 +5,7 @@ set -u
 : "${MKT88_SG_INGEST_SECRET:?MKT88_SG_INGEST_SECRET is required}"
 
 feed="${MKT88_SG_FEED:-http://cloud.live4d.sg/api/sg4d/jlive}"
-interval="${MKT88_SG_INTERVAL:-30}"
+interval="${MKT88_SG_INTERVAL:-5}"
 
 while true; do
   payload="$(curl -fsS \
