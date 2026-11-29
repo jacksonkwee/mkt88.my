@@ -1,4 +1,4 @@
-import { sgHeadlineCard } from "../src/lib/sg-headline.mjs";
+import { sgBoardHasAnyNumber, sgHeadlineCard } from "../src/lib/sg-headline.mjs";
 
 const dash = "----";
 const partial = sgHeadlineCard({
@@ -33,9 +33,16 @@ const noFirst = sgHeadlineCard({
   second_prize: "8519",
   "special-1": "0971",
 });
-if (!noFirst || noFirst.first_prize !== dash || noFirst.second_prize !== dash || noFirst["special-1"] !== dash) {
-  throw new Error("Singapore headline feed accepted unconfirmed detail values");
+if (noFirst !== null) {
+  throw new Error("Singapore headline emitted a blank date-only card");
 }
 
 if (sgHeadlineCard(null) !== null) throw new Error("Empty Singapore headline should stay empty");
+
+if (!sgBoardHasAnyNumber({ date: "29-11-2026 (Sun)", "consolation-1": "1078" })) {
+  throw new Error("Singapore consolation-only live board was rejected");
+}
+if (sgBoardHasAnyNumber({ date: "29-11-2026 (Sun)" })) {
+  throw new Error("Singapore date without numbers was accepted as live");
+}
 console.log("Singapore headline contract OK");

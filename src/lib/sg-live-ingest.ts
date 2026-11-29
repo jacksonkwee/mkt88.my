@@ -1,4 +1,5 @@
 import { firestoreGet, firestorePut, pushConfigured } from "./fcm";
+import { sgBoardHasAnyNumber } from "./sg-headline.mjs";
 
 export const SG_GUARD_DOC = "state/sg4d";
 const SG_RELAY_SECRET_DOC = "config/sg-relay";
@@ -59,10 +60,7 @@ export function normalizeSgLiveFeed(input: unknown): Record<string, string> | nu
   }
 
   const first = values["1"] || fourDigits(result.flag) || "";
-  const hasLiveNumber = !!first || Object.keys(values).some((key) => key.startsWith("S"));
-  if (!hasLiveNumber) return null;
-
-  return {
+  const board = {
     date: prettyDate(iso),
     first_prize: first || "----",
     second_prize: values["2"] || "----",
@@ -70,6 +68,7 @@ export function normalizeSgLiveFeed(input: unknown): Record<string, string> | nu
     ...Object.fromEntries(Array.from({ length: 15 }, (_, i) => ["special-" + (i + 1), values["S" + (i + 1)] || "----"])),
     ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => ["consolation-" + (i + 1), values["C" + (i + 1)] || "----"])),
   };
+  return sgBoardHasAnyNumber(board) ? board : null;
 }
 
 function drawDay(board: Record<string, string>): number {
