@@ -922,10 +922,10 @@
    "key": "granddragon",
    "name": "Grand Dragon 4D",
    "zh": "豪龙",
-   "draws": 1696,
+   "draws": 1698,
    "from": "2020-06-12",
    "to": "2026-11-30",
-   "totalAppearances": 38967,
+   "totalAppearances": 39013,
    "hot": [
     {
      "num": "2207",
@@ -974,6 +974,12 @@
      "count": 11,
      "first": 0,
      "last": "2026-08-02"
+    },
+    {
+     "num": "2906",
+     "count": 11,
+     "first": 1,
+     "last": "2026-11-29"
     },
     {
      "num": "3027",
@@ -1040,12 +1046,6 @@
      "count": 10,
      "first": 0,
      "last": "2026-08-05"
-    },
-    {
-     "num": "0226",
-     "count": 10,
-     "first": 0,
-     "last": "2026-09-05"
     }
    ]
   },
