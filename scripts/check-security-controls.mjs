@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { sanitizeResultHtml } from "../src/lib/sanitize-result-html.mjs";
 import { fetchLimited } from "../src/lib/safe-fetch.mjs";
 import { manualRefreshAuthorized, secureEqual, takeRateLimit } from "../src/lib/request-security.mjs";
@@ -27,6 +28,10 @@ const request = new Request("https://example.test", {
 });
 assert.equal(takeRateLimit(request, "test", 1, 60_000).ok, true);
 assert.equal(takeRateLimit(request, "test", 1, 60_000).ok, false);
+
+const liveProxy = await readFile(new URL("../src/app/api/live/route.ts", import.meta.url), "utf8");
+assert.match(liveProxy, /text\/plain; charset=utf-8/);
+assert.doesNotMatch(liveProxy, /text\/html/);
 
 const key = "m".repeat(32);
 process.env.MANUAL_REFRESH_KEY = key;

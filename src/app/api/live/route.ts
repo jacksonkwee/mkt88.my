@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
   try {
     const hit = memCache.get(url.toString());
     if (hit && Date.now() - hit.at < TTL) {
-      return new NextResponse(hit.text, { headers: { "content-type": "text/html; charset=utf-8", "x-cache": "hit" } });
+      return new NextResponse(hit.text, { headers: { "content-type": "text/plain; charset=utf-8", "x-cache": "hit" } });
     }
     const fetched = await fetchTextLimited(url.toString(), {
       allowedHosts: new Set(ALLOWED),
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
     const text = fetched.text;
     memCache.set(url.toString(), { at: Date.now(), text });
     if (memCache.size > 40) { const k = memCache.keys().next().value; if (k) memCache.delete(k); }
-    return new NextResponse(text, { headers: { "content-type": "text/html; charset=utf-8", "x-cache": "miss" } });
+    return new NextResponse(text, { headers: { "content-type": "text/plain; charset=utf-8", "x-cache": "miss" } });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });
   }
