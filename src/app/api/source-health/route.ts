@@ -52,7 +52,7 @@ export async function GET(req: Request) {
     );
   }
   const store = await cookies();
-  if (!verifyToken(store.get(COOKIE_NAME)?.value)) {
+  if (!(await verifyToken(store.get(COOKIE_NAME)?.value))) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
   return NextResponse.json({ at: Date.now(), bad: bad.length, sources, past });

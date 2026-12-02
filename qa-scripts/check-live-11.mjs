@@ -15,7 +15,11 @@ const GAMES = [
   { slug: "lucky-harihari", label: "Lucky HariHari", table: "table-15" },
 ];
 
-const loadLive = async () => (await fetch(BASE + "/api/home-live?manual=" + Date.now(), { cache: "no-store" })).json();
+const manualKey = (process.env.MANUAL_REFRESH_KEY || "").trim();
+const loadLive = async () => (await fetch(
+  BASE + (manualKey ? "/api/home-live?manual=" + Date.now() : "/api/home-live"),
+  { cache: "no-store", headers: manualKey ? { "x-mkt88-manual-key": manualKey } : {} },
+)).json();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const target = await (await fetch(CDP + "/json/new?about:blank", { method: "PUT" })).json();
 const socket = new WebSocket(target.webSocketDebuggerUrl);

@@ -9,10 +9,13 @@ import {
   fmtIso, todayIso, epochDay, isoFromEpoch, type PrizeName, type RawHit,
 } from "../../../components/sites/mkt88/app/number-history/engine";
 import { getSnapshotForRender } from "../../../lib/live-snapshot";
+import { fetchTextLimited } from "../../../lib/safe-fetch.mjs";
+import { takeRateLimit } from "../../../lib/request-security.mjs";
 
 export const dynamic = "force-dynamic";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+const ALLOWED_HOSTS = new Set(["live4dresult.net", "www.live4dresult.net"]);
 const SG_LOGO = "/sites/mkt88/app/logo_singapore4d.png";
 const IMG = "/sites/mkt88/app/theme-assets/images/";
 
@@ -180,13 +183,13 @@ async function fetchHtml(url: string, ttl: number = PAGE_TTL): Promise<string> {
   if (pending) return pending;
   const request = (async () => {
     try {
-      const res = await fetch(url, {
+      const fetched = await fetchTextLimited(url, {
+        allowedHosts: ALLOWED_HOSTS,
         headers: { "User-Agent": UA, Accept: "*/*" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+        maxBytes: 1_048_576,
+        timeoutMs: PAGE_TIMEOUT_MS,
       });
-      if (!res.ok) return "";
-      const html = await res.text();
+      const html = fetched.text;
       pageCache.set(url, { at: Date.now(), html });
       while (pageCache.size > PAGE_CACHE_MAX) {
         const first = pageCache.keys().next().value;
@@ -307,6 +310,10 @@ export interface ApiMatch {
 }
 
 export async function GET(req: NextRequest) {
+  const limit = takeRateLimit(req, "number-history", 30, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429, headers: { "retry-after": String(limit.retryAfter) } });
+  }
   const nums = parseNums(req);
   if (!nums.length) return NextResponse.json({ nums: [], num: "", matches: [], total: 0 });
   const numSet = new Set(nums);

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSnapshot } from "../../../lib/live-snapshot";
+import { manualRefreshAuthorized } from "../../../lib/request-security.mjs";
 
 /** Perdana + Lucky HariHari + Cambodia 6D from the same pre-warmed snapshot. */
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const manual = req.nextUrl.searchParams.has("manual");
+  if (manual && !manualRefreshAuthorized(req)) {
+    return NextResponse.json({ error: "manual refresh not authorized" }, { status: 403 });
+  }
   const s = await getSnapshot({ wait: true, force: manual });
   const date = new Date(s.at).toISOString().slice(0, 10);
   return NextResponse.json(

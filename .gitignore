@@ -28,3 +28,4 @@ firebase-service-account.json
 
 # Runtime history captured by the app itself.
 /data/past-archive.json
+/data/admin/session-state.json

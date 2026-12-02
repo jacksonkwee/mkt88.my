@@ -5,17 +5,22 @@ import { setZodiacImage } from "../../../components/sites/mkt88/app/zodiac";
 import { getArchivedPast } from "../../../lib/past-archive";
 import { buildLocalPastHtml } from "../../../lib/local-past";
 import recent from "./recent.json";
+import { fetchTextLimited } from "../../../lib/safe-fetch.mjs";
+import { sanitizeResultHtml } from "../../../lib/sanitize-result-html.mjs";
+import { takeRateLimit } from "../../../lib/request-security.mjs";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+const ALLOWED_HOSTS = new Set(["live4dresult.net", "www.live4dresult.net"]);
+let activeFetches = 0;
 
 async function httpGet(url: string): Promise<string> {
-  const res = await fetch(url, {
+  const fetched = await fetchTextLimited(url, {
+    allowedHosts: ALLOWED_HOSTS,
     headers: { "User-Agent": UA, Accept: "*/*", "Accept-Encoding": "identity" },
-    redirect: "follow",
-    cache: "no-store",
+    maxBytes: 1_048_576,
+    timeoutMs: 12_000,
   });
-  if (!res.ok) throw new Error("upstream " + res.status);
-  return await res.text();
+  return fetched.text;
 }
 
 const zodiacCache = new Map<string, { at: number; value: string }>();
@@ -66,11 +71,19 @@ function cleanFetchedHtml(html: string): string {
     .replace(/Advertisements/g, "");
 }
 export async function GET(req: NextRequest) {
+  const limit = takeRateLimit(req, "my-past", 20, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429, headers: { "retry-after": String(limit.retryAfter) } });
+  }
   const date = req.nextUrl.searchParams.get("date") || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return NextResponse.json({ error: "bad date" }, { status: 400 });
   }
+  if (activeFetches >= 4) {
+    return NextResponse.json({ error: "busy" }, { status: 429, headers: { "retry-after": "2" } });
+  }
 
+  activeFetches += 1;
   try {
     const fallback = (recent as Record<string, string>)[date];
     const stored = getViewHtml(date, "my");
@@ -109,8 +122,10 @@ export async function GET(req: NextRequest) {
 
     let html = cleanFetchedHtml(content);
     if (/\bdata-id=["']zodiac["']/i.test(html)) html = setZodiacImage(html, await totoZodiac(date));
-    return NextResponse.json({ date, html });
+    return NextResponse.json({ date, html: sanitizeResultHtml(html) });
   } catch (e) {
     return NextResponse.json({ date, html: "", error: String(e) });
+  } finally {
+    activeFetches -= 1;
   }
 }

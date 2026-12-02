@@ -29,9 +29,9 @@ live results and Google AdSense working permanently.
 8. In project folder:
    pnpm install
    pnpm build
-9. Start with a process manager so it never stops:
+9. Start with a process manager so it never stops. Use independent random values; the API rejects missing or short security secrets.
    npm i -g pm2
-   ADMIN_USER=you ADMIN_PASSWORD='strong-pass' ADMIN_SECRET='long-random' pm2 start "pnpm start" --name mkt88
+   ADMIN_USER=you ADMIN_PASSWORD='at-least-12-random-characters' ADMIN_SECRET='at-least-32-random-characters' JACKPOT_INGEST_SECRET='at-least-32-random-characters' PUSH_TICK_KEY='at-least-32-random-characters' MANUAL_REFRESH_KEY='at-least-32-random-characters' pm2 start "pnpm start" --name mkt88
    pm2 save && pm2 startup
 10. Reverse proxy + HTTPS on port 80/443 -> 8888:
     install nginx, then use certbot for free SSL:

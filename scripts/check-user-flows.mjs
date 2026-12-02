@@ -249,8 +249,8 @@ try {
   await sleep(300);
   const spinner = await evaluate("window.__mktSpinSeen === true");
   await waitFor(`Array.from(document.querySelectorAll(".mkt-spin")).every(e => !(${visibleCheck})(e))`, 15_000);
-  const manual = requests.some((url) => url.includes("/api/home-live?manual="));
-  record("點目前遊戲 logo 自動刷新", spinner && manual && await evaluate("location.pathname + location.search") === pathBefore, `spinner=${spinner}, manual=${manual}`);
+  const refreshed = requests.some((url) => url.includes("/api/home-live"));
+  record("點目前遊戲 logo 自動刷新", spinner && refreshed && await evaluate("location.pathname + location.search") === pathBefore, `spinner=${spinner}, refreshed=${refreshed}`);
 
   await goto("/");
   await waitFor("document.querySelectorAll('.mkt-app-home a[href]').length >= 11", 15_000);

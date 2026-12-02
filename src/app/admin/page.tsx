@@ -7,7 +7,7 @@ export const metadata = { title: "Admin - mkt88 4D" };
 
 export default async function AdminPage() {
   const store = await cookies();
-  if (!verifyToken(store.get(COOKIE_NAME)?.value)) {
+  if (!(await verifyToken(store.get(COOKIE_NAME)?.value))) {
     redirect("/admin/login");
   }
   return <AdminDashboard />;

@@ -41,6 +41,7 @@ import com.google.android.play.core.install.model.UpdateAvailability;
  */
 public class MainActivity extends BridgeActivity {
   private static final int APP_UPDATE_REQUEST = 1001;
+  private static final int MAX_RESULT_BYTES = 2 * 1024 * 1024;
   private volatile boolean webViewReady = false;
   private AppUpdateManager appUpdateManager;
   private final Handler appHandler = new Handler(Looper.getMainLooper());
@@ -56,7 +57,8 @@ public class MainActivity extends BridgeActivity {
 
     private static boolean isAppHost(Uri url) {
       String host = url.getHost();
-      return "mkt88.my".equals(host) || "www.mkt88.my".equals(host);
+      return "https".equalsIgnoreCase(url.getScheme())
+          && ("mkt88.my".equals(host) || "www.mkt88.my".equals(host));
     }
 
     @Override
@@ -606,15 +608,29 @@ public class MainActivity extends BridgeActivity {
             conn.setRequestProperty("Accept", "text/html,*/*");
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(15000);
-            conn.setInstanceFollowRedirects(true);
-            if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+            conn.setInstanceFollowRedirects(false);
+            int status = conn.getResponseCode();
+            if (status < 200 || status >= 300) {
+              postResult(webView, id, "");
+              return;
+            }
+            if (status >= 200 && status < 300) {
               java.io.InputStream in = conn.getInputStream();
               java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
               byte[] buf = new byte[8192];
               int n;
-              while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+              int total = 0;
+              while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_RESULT_BYTES) {
+                  out.reset();
+                  body = "";
+                  break;
+                }
+                out.write(buf, 0, n);
+              }
               in.close();
-              body = out.toString("UTF-8");
+              if (total <= MAX_RESULT_BYTES) body = out.toString("UTF-8");
             }
           } catch (Exception ignored) {
             // the page simply keeps whatever it already shows

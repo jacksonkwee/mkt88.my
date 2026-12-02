@@ -11,6 +11,7 @@ import { jackpotCardFields } from "./jackpot-feed";
 import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
 import { sgBoardHasAnyNumber, sgHeadlineCard } from "./sg-headline.mjs";
+import { fetchTextLimited } from "./safe-fetch.mjs";
 /**
  * Server-side live snapshot: keeps a warm copy of every result card and of the
  * Perdana / Lucky HariHari draws so pages can render the CURRENT numbers in
@@ -318,9 +319,12 @@ function rebuildOnce(): Promise<Snapshot> {
 async function get(url: string, json = false, timeoutMs = 1800, retries = 0): Promise<any> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "*/*" }, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
-      if (!res.ok) throw new Error("upstream " + res.status);
-      return json ? await res.json() : await res.text();
+      const fetched = await fetchTextLimited(url, {
+        headers: { "User-Agent": UA, Accept: "*/*" },
+        maxBytes: 2_097_152,
+        timeoutMs,
+      });
+      return json ? JSON.parse(fetched.text) : fetched.text;
     } catch {
       if (attempt < retries) await new Promise((r) => setTimeout(r, 250));
     }

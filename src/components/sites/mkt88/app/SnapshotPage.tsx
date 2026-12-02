@@ -1,4 +1,5 @@
 import { rewriteHtml, stripAdHtml } from "./site-paths";
+import { sanitizeResultHtml } from "../../../../lib/sanitize-result-html.mjs";
 import LiveResults from "./LiveResults";
 import DirectTopAd from "./DirectTopAd";
 
@@ -12,7 +13,7 @@ export default function SnapshotPage({ html }: { html: string }) {
   let content = rowStart >= 0 ? safe.slice(rowStart) : safe;
   const descIdx = content.indexOf('<div class="description">');
   if (descIdx >= 0) content = content.slice(0, descIdx);
-  content = stripAdHtml(content);
+  content = sanitizeResultHtml(stripAdHtml(content));
   return (
     <main className="container flex-shrink-0">
       <div className="row">

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { firestorePut, pushConfigured, tokenKey } from "../../../../lib/fcm";
+import { takeRateLimit } from "../../../../lib/request-security.mjs";
 
 /**
  * Register a phone for result push notifications.
@@ -14,6 +15,17 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   if (!pushConfigured()) return NextResponse.json({ ok: false, reason: "push not configured" }, { status: 503 });
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > 8192) {
+    return NextResponse.json({ ok: false, reason: "request too large" }, { status: 413 });
+  }
+  const limit = takeRateLimit(request, "push-register", 10, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { ok: false, reason: "too many registrations" },
+      { status: 429, headers: { "retry-after": String(limit.retryAfter) } }
+    );
+  }
   let body: { token?: string; lang?: string; alerts?: boolean };
   try {
     body = (await request.json()) as typeof body;
@@ -21,7 +33,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, reason: "bad json" }, { status: 400 });
   }
   const token = (body.token || "").trim();
-  if (token.length < 20) return NextResponse.json({ ok: false, reason: "no token" }, { status: 400 });
+  if (token.length < 100 || token.length > 4096 || !/^[A-Za-z0-9:_-]+$/.test(token)) {
+    return NextResponse.json({ ok: false, reason: "invalid token" }, { status: 400 });
+  }
   const lang = ["en", "ms", "zh"].includes(body.lang || "") ? body.lang! : "en";
   const ok = await firestorePut("devices/" + tokenKey(token), {
     token,

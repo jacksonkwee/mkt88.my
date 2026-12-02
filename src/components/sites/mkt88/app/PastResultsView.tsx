@@ -6,6 +6,7 @@ import MalaysiaPastFallback from "./MalaysiaPastFallback";
 import { PAST_DATES } from "./past-data";
 import { buildLocalPastHtml, localHistoryDateTables } from "../../../../lib/local-past";
 import { getArchivedPast } from "../../../../lib/past-archive";
+import { sanitizeResultHtml } from "../../../../lib/sanitize-result-html.mjs";
 
 export default async function PastResultsView({ date, view }: { date: string; view?: "my" | "kh" }) {
   const entry = getPastEntry(date);
@@ -23,9 +24,9 @@ export default async function PastResultsView({ date, view }: { date: string; vi
           {resolved === "kh" ? (
             <CambodiaKhResults date={date} />
           ) : parts && parts.grid ? (
-            <div dangerouslySetInnerHTML={{ __html: stripAdHtml(rewriteHtml(parts.grid)) }} />
+            <div dangerouslySetInnerHTML={{ __html: sanitizeResultHtml(stripAdHtml(rewriteHtml(parts.grid))) }} />
           ) : archived || localHtml ? (
-            <div dangerouslySetInnerHTML={{ __html: stripAdHtml(rewriteHtml(archived?.html || localHtml)) }} />
+            <div dangerouslySetInnerHTML={{ __html: sanitizeResultHtml(stripAdHtml(rewriteHtml(archived?.html || localHtml))) }} />
           ) : (
             <MalaysiaPastFallback date={date} />
           )}

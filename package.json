@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 8888",
-    "prebuild": "node scripts/check-snapshot-pages.mjs && node scripts/check-card-contracts.mjs && node scripts/check-past-results.mjs && node scripts/check-grand-dragon-state.mjs && node scripts/check-sg-headline.mjs && node scripts/check-lucky-reminders.mjs",
+    "prebuild": "node scripts/check-snapshot-pages.mjs && node scripts/check-card-contracts.mjs && node scripts/check-past-results.mjs && node scripts/check-grand-dragon-state.mjs && node scripts/check-sg-headline.mjs && node scripts/check-lucky-reminders.mjs && node scripts/check-security-controls.mjs",
     "build": "next build",
     "start": "next start -H 0.0.0.0 -p 8888",
     "start-render": "next start -H 0.0.0.0 -p ${PORT:-8888}",
@@ -17,19 +17,22 @@
     "check:gd:state": "node scripts/check-grand-dragon-state.mjs",
     "check:live-11": "node qa-scripts/check-live-11.mjs",
     "check:past": "node scripts/check-past-results.mjs",
-    "check:past:live": "node scripts/check-past-results.mjs https://www.mkt88.my"
+    "check:past:live": "node scripts/check-past-results.mjs https://www.mkt88.my",
+    "check:security": "node scripts/check-security-controls.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
     "next": "15.5.25",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "sanitize-html": "^2.18.2",
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/sanitize-html": "^2.16.2",
     "typescript": "^5.8.0"
   }
 }

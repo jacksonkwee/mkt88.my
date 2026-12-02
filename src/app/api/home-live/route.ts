@@ -2,12 +2,16 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { getSnapshot } from "../../../lib/live-snapshot";
 import { pushConfigured } from "../../../lib/fcm";
 import { checkAndPush } from "../../../lib/push-notify";
+import { manualRefreshAuthorized } from "../../../lib/request-security.mjs";
 
 /** Pre-warmed snapshot of every result card (+ the two-draw games). */
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const manual = req.nextUrl.searchParams.has("manual");
+  if (manual && !manualRefreshAuthorized(req)) {
+    return NextResponse.json({ error: "manual refresh not authorized" }, { status: 403 });
+  }
   const s = await getSnapshot({ wait: true, force: manual });
   /*
    * Every open app polls this, so it is the natural place to notice that a draw

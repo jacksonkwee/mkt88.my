@@ -1,23 +1,19 @@
-import { createHash, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { jackpotCardFields, normalizeJackpotFeed } from "../../../lib/jackpot-feed";
 import { saveJackpotFeed } from "../../../lib/jackpot-store";
+import { secureEqual } from "../../../lib/request-security.mjs";
 
 export const dynamic = "force-dynamic";
 
-function digest(value: string): Buffer {
-  return createHash("sha256").update(value).digest();
-}
-
 function authorized(req: NextRequest): boolean {
-  const expected = process.env.JACKPOT_INGEST_SECRET || process.env.ADMIN_SECRET || "";
+  const expected = (process.env.JACKPOT_INGEST_SECRET || "").trim();
   const header = req.headers.get("authorization") || "";
   const supplied = /^Bearer\s+(.+)$/i.exec(header)?.[1] || req.headers.get("x-mkt88-secret") || "";
-  return !!expected && timingSafeEqual(digest(expected), digest(supplied));
+  return expected.length >= 32 && supplied.length > 0 && secureEqual(expected, supplied);
 }
 
 export async function POST(req: NextRequest) {
-  if (!process.env.JACKPOT_INGEST_SECRET && !process.env.ADMIN_SECRET) {
+  if ((process.env.JACKPOT_INGEST_SECRET || "").trim().length < 32) {
     return NextResponse.json({ error: "jackpot receiver is not configured" }, { status: 503 });
   }
   if (!authorized(req)) {

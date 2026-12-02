@@ -8,8 +8,22 @@ import { DEEP } from "../../../lib/deep-past-cards";
 import perdanaPastRaw from "../../../lib/perdana-past.json";
 import hari4dPastRaw from "../../../lib/hari-4d-past.json";
 import { coreResultComplete, pastRecordStatus } from "../../../lib/past-completeness.mjs";
+import { fetchTextLimited } from "../../../lib/safe-fetch.mjs";
+import { takeRateLimit } from "../../../lib/request-security.mjs";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+const ALLOWED_HOSTS = new Set([
+  "api.hari4d.com",
+  "gdlotto.com",
+  "gdlotto.net",
+  "9lotto.com",
+  "result.gdlotto.com",
+  "result.gdlotto.net",
+  "www.perdana4d.com",
+  "perdana4d.com",
+]);
+const MAX_CONCURRENT_REQUESTS = 2;
+let activeRequests = 0;
 
 /** Same upstream page is needed by several parsers - fetch it once. */
 const htmlMemo = new Map<string, { at: number; html: string }>();
@@ -23,14 +37,13 @@ async function httpGet(url: string, timeoutMs = 12000, attempts = 2): Promise<st
   // so try twice before giving up.
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      const res = await fetch(url, {
+      const fetched = await fetchTextLimited(url, {
+        allowedHosts: ALLOWED_HOSTS,
         headers: { "User-Agent": UA, Accept: "*/*", "Accept-Encoding": "identity" },
-        redirect: "follow",
-        cache: "no-store",
-        signal: AbortSignal.timeout(timeoutMs),
+        maxBytes: 1_048_576,
+        timeoutMs,
       });
-      if (!res.ok) throw new Error("upstream " + res.status);
-      const html = await res.text();
+      const html = fetched.text;
       if (htmlMemo.size > 400) htmlMemo.clear();
       htmlMemo.set(url, { at: Date.now(), html });
       return html;
@@ -519,14 +532,22 @@ const pastMemo = new Map<string, { at: number; data: unknown }>();
 const PAST_TTL = 6 * 60 * 60 * 1000;
 
 export async function GET(req: NextRequest) {
+  const limit = takeRateLimit(req, "cambodia-past", 20, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429, headers: { "retry-after": String(limit.retryAfter) } });
+  }
   const date = req.nextUrl.searchParams.get("date") || "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "bad date" }, { status: 400 });
+  if (activeRequests >= MAX_CONCURRENT_REQUESTS) {
+    return NextResponse.json({ error: "busy" }, { status: 429, headers: { "retry-after": "2" } });
+  }
   const fallback = (recent as Record<string, unknown>)[date];
   if (fallback) return NextResponse.json(fallback);
   // Older dates are rebuilt from the official feeds; keep the answer so the
   // next visit (and the other game on the same date) is instant.
   const memo = pastMemo.get(date);
   if (memo && Date.now() - memo.at < PAST_TTL) return NextResponse.json(memo.data);
+  activeRequests += 1;
   try {
     const ymd = date.split("-");
     const nDate = ymd[0] + "-" + Number(ymd[1]) + "-" + Number(ymd[2]);
@@ -701,5 +722,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(response);
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 502 });
+  } finally {
+    activeRequests -= 1;
   }
 }

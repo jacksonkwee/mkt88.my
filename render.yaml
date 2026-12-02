@@ -12,3 +12,9 @@ services:
         generateValue: true
       - key: ADMIN_SECRET
         generateValue: true
+      - key: JACKPOT_INGEST_SECRET
+        generateValue: true
+      - key: PUSH_TICK_KEY
+        generateValue: true
+      - key: MANUAL_REFRESH_KEY
+        generateValue: true

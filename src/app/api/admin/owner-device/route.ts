@@ -6,7 +6,7 @@ import { notifyOwner, ownerDeviceIds, setOwnerDevice } from "../../../../lib/own
 
 async function isAuthed(): Promise<boolean> {
   const store = await cookies();
-  return verifyToken(store.get(COOKIE_NAME)?.value);
+  return await verifyToken(store.get(COOKIE_NAME)?.value);
 }
 
 /**

@@ -45,7 +45,7 @@ Vercel -> your project -> **Settings -> Environment Variables**, add:
 | Name | Value |
 |---|---|
 | `FIREBASE_SERVICE_ACCOUNT` | the **whole contents** of the JSON from step 4 (or its base64) |
-| `PUSH_TICK_KEY` (optional) | any password you like, to protect the manual `?force=1` test |
+| `PUSH_TICK_KEY` (required for `?force=1`) | a long random value; forced pushes are rejected when this is missing |
 
 > Pasting it as one line of JSON is easiest. If the dashboard refuses newlines,
 > convert the file to base64:

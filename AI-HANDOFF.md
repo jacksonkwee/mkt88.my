@@ -58,9 +58,16 @@ Production values live only in the private handoff archive. Required names:
 - `FIREBASE_SERVICE_ACCOUNT`
 - `GIT_COMMIT_SHA`
 - `SG_INGEST_SECRET`
+- `JACKPOT_INGEST_SECRET`
+- `PUSH_TICK_KEY`
+- `MANUAL_REFRESH_KEY`
+- `ADMIN_USER`
+- `ADMIN_PASSWORD`
+- `ADMIN_SECRET`
 - `MKT88_PAST_STORE`
 
 Do not put real values in this public source tree or in the safe source archive.
+`ADMIN_PASSWORD` must be at least 12 characters. `ADMIN_SECRET`, `JACKPOT_INGEST_SECRET`, `PUSH_TICK_KEY`, and `MANUAL_REFRESH_KEY` must each be independent random values of at least 32 characters.
 
 ## Local website
 

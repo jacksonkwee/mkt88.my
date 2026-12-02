@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { fetchTextLimited } from "../../../lib/safe-fetch.mjs";
+import { takeRateLimit } from "../../../lib/request-security.mjs";
 
 const ALLOWED = [
   "live4dresult.net",
@@ -38,6 +40,10 @@ const memCache = new Map<string, { at: number; text: string }>();
 const TTL = 5000;
 
 export async function GET(req: NextRequest) {
+  const limit = takeRateLimit(req, "live-proxy", 240, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429, headers: { "retry-after": String(limit.retryAfter) } });
+  }
   const u = req.nextUrl.searchParams.get("u");
   if (!u) return NextResponse.json({ error: "missing url" }, { status: 400 });
   let url: URL;
@@ -54,13 +60,13 @@ export async function GET(req: NextRequest) {
     if (hit && Date.now() - hit.at < TTL) {
       return new NextResponse(hit.text, { headers: { "content-type": "text/html; charset=utf-8", "x-cache": "hit" } });
     }
-    const res = await fetch(url.toString(), {
+    const fetched = await fetchTextLimited(url.toString(), {
+      allowedHosts: new Set(ALLOWED),
       headers: { "User-Agent": UA, Accept: "*/*" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      maxBytes: 1_048_576,
+      timeoutMs: 8000,
     });
-    if (!res.ok) return NextResponse.json({ error: "upstream " + res.status }, { status: 502 });
-    const text = await res.text();
+    const text = fetched.text;
     memCache.set(url.toString(), { at: Date.now(), text });
     if (memCache.size > 40) { const k = memCache.keys().next().value; if (k) memCache.delete(k); }
     return new NextResponse(text, { headers: { "content-type": "text/html; charset=utf-8", "x-cache": "miss" } });

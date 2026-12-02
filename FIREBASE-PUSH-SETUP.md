@@ -41,7 +41,7 @@ Vercel → 你的专案 → **Settings → Environment Variables** 新增：
 | Name | Value |
 |---|---|
 | `FIREBASE_SERVICE_ACCOUNT` | 第 4 步那个 JSON 档的**全部内容**（或把它转成 base64 也可以） |
-| `PUSH_TICK_KEY`（可选） | 随便一串密码，用来保护手动测试用的 `?force=1` |
+| `PUSH_TICK_KEY`（`?force=1` 必须设置） | 长随机值；未配置时会拒绝强制推送 |
 
 > 存成一整行 JSON 最方便；如果面板不接受换行，就把档案转成 base64：
 > PowerShell：`[Convert]::ToBase64String([IO.File]::ReadAllBytes("下载的服务帐号.json"))`

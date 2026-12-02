@@ -1249,12 +1249,11 @@ function publishServerSnapshot(next: {
 }
 
 /** The full-game fast lane. It must never wait for the two headline feeds. */
-async function syncFromServerFast(force = false): Promise<boolean> {
+async function syncFromServerFast(): Promise<boolean> {
   try {
-    const suffix = force ? "?manual=" + Date.now() : "";
     const [homeRes, camRes] = await Promise.all([
-      fetch("/api/home-live" + suffix, { cache: "no-store" }).catch(() => null),
-      fetch("/api/cambodia-live" + suffix, { cache: "no-store" }).catch(() => null),
+      fetch("/api/home-live", { cache: "no-store" }).catch(() => null),
+      fetch("/api/cambodia-live", { cache: "no-store" }).catch(() => null),
     ]);
     let did = false;
     if (homeRes && homeRes.ok) {
@@ -1287,9 +1286,9 @@ async function syncFromServerFast(force = false): Promise<boolean> {
  * for seconds, which still looked like a live-draw freeze. This lane is
  * independent and writes as soon as its response arrives.
  */
-async function syncHeadlinesFast(force = false): Promise<boolean> {
+async function syncHeadlinesFast(): Promise<boolean> {
   try {
-    const res = await fetch("/api/live-headlines" + (force ? "?manual=" + Date.now() : ""), { cache: "no-store" }).catch(() => null);
+    const res = await fetch("/api/live-headlines", { cache: "no-store" }).catch(() => null);
     if (!res || !res.ok) return false;
     const h = (await res.json()) as { cards?: Record<string, Record<string, string>> };
     if (!h || !h.cards) return false;
@@ -1337,14 +1336,14 @@ function applyCambodiaFeed(j: FastFeed): boolean {
  * number twice (reported 11 Oct 2026). Its card positions are simply not the
  * operator's positions.
  */
-async function refreshOnce(full = true, force = false) {
+async function refreshOnce(full = true) {
   const path = syncPath();
   try {
     if (path === "/" || path === "/4dresults" || path === "/4dresults/") {
       // The server snapshot is pre-warmed and cheap, so it always runs, and it
       // now holds every card on this page - Perdana 4D and Lucky HariHari
       // included, which the server reads itself.
-      await Promise.all([syncFromServerFast(force), syncHeadlinesFast(force)]);
+      await Promise.all([syncFromServerFast(), syncHeadlinesFast()]);
       if (full) await Promise.all([
         /*
          * The phone no longer mirrors the aggregator's pages (decided 15 Oct
@@ -1363,16 +1362,16 @@ async function refreshOnce(full = true, force = false) {
         updateTotoZodiac(),
       ]);
     } else if (path === "/sabah-sarawak-4d-results") {
-      await syncFromServerFast(force);
+      await syncFromServerFast();
     } else if (path === "/singapore-4d-results") {
-      await Promise.all([syncFromServerFast(force), syncHeadlinesFast(force)]);
+      await Promise.all([syncFromServerFast(), syncHeadlinesFast()]);
       if (full) {
         // Same rule as the home page: the Singapore Toto card comes from the
         // server snapshot, not from a second copy fetched by the phone.
         await updateSGOfficial();
       }
     } else if (path === "/lotto-4d" || path === "/cambodia-4d-results") {
-      await syncFromServerFast(force);
+      await syncFromServerFast();
       if (!full) return;
       // Grand Dragon is read from the operator and the server snapshot only.
       // A second live4d2u writer raced those values and made numbers blink.
@@ -1515,7 +1514,7 @@ export default function LiveResults() {
       manualBusy = true;
       try {
         await Promise.race([
-          refreshOnce(true, true),
+          refreshOnce(true),
           new Promise((r) => window.setTimeout(r, 9000)),
         ]);
         if (alive) collectSnapshot();
