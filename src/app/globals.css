@@ -1569,10 +1569,14 @@ header.sticky-top .navbar > .container > a > .d-flex {
   border-color: var(--j-border) !important;
   background: #fff !important;
 }
-.card.outer-box table:nth-of-type(1) td.lottery-prize-title {
+.card.outer-box td.lottery-prize-title {
   color: var(--j-muted) !important;
   font-size: 12px;
   font-weight: 600;
+}
+.card.outer-box td.lottery-prize-title.sabah88-bg {
+  color: #fff !important;
+  background: #3333ff !important;
 }
 .card.outer-box td.lottery-prize-number,
 .card.outer-box td.lottery-number {
