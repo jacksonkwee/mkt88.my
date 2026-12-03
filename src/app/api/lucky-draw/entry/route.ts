@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
-import { firestorePut, pushConfigured } from "../../../../lib/fcm";
+import {
+  firestoreDelete,
+  firestoreGetFields,
+  firestorePutIfUnchanged,
+  pushConfigured,
+} from "../../../../lib/fcm";
 import {
   LUCKY_DRAW_MINIMUM_MINUTES,
   luckyDrawEntryId,
   luckyDrawMonth,
+  luckyDrawPhoneId,
   normalizeDuitNowPhone,
 } from "../../../../lib/lucky-draw";
 import { takeRateLimit } from "../../../../lib/request-security.mjs";
@@ -59,14 +65,45 @@ export async function POST(request: Request) {
 
   const month = luckyDrawMonth();
   const lang = ["en", "ms", "zh"].includes(body.lang || "") ? body.lang! : "en";
-  const ok = await firestorePut("luckyDrawEntries/" + luckyDrawEntryId(month, deviceId), {
+  const entryPath = "luckyDrawEntries/" + luckyDrawEntryId(month, deviceId);
+  const phonePath = "luckyDrawPhoneEntries/" + luckyDrawPhoneId(month, phone);
+
+  if (await firestoreGetFields(entryPath)) {
+    return NextResponse.json({ ok: false, reason: "device already entered" }, { status: 409 });
+  }
+  if (await firestoreGetFields(phonePath)) {
+    return NextResponse.json({ ok: false, reason: "phone already entered" }, { status: 409 });
+  }
+
+  const reserved = await firestorePutIfUnchanged(phonePath, {
+    month,
+    entryId: luckyDrawEntryId(month, deviceId),
+    createdAt: new Date().toISOString(),
+  }, null);
+  if (!reserved) {
+    if (await firestoreGetFields(phonePath)) {
+      return NextResponse.json({ ok: false, reason: "phone already entered" }, { status: 409 });
+    }
+    return NextResponse.json({ ok: false, reason: "storage unavailable" }, { status: 502 });
+  }
+
+  const created = await firestorePutIfUnchanged(entryPath, {
     month,
     phone,
     browsingMinutes: String(browsingMinutes),
     lang,
     submittedAt: new Date().toISOString(),
     source: "app",
-  });
+  }, null);
+  if (!created) {
+    const existing = await firestoreGetFields(entryPath);
+    if (existing) {
+      if (existing.phone !== phone) await firestoreDelete(phonePath);
+      return NextResponse.json({ ok: false, reason: "device already entered" }, { status: 409 });
+    }
+    await firestoreDelete(phonePath);
+    return NextResponse.json({ ok: false, reason: "storage unavailable" }, { status: 502 });
+  }
 
-  return NextResponse.json({ ok }, { status: ok ? 200 : 502 });
+  return NextResponse.json({ ok: true }, { status: 201 });
 }

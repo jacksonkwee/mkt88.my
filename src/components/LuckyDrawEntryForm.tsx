@@ -12,6 +12,7 @@ const COPY = {
   en: {
     title: "Enter DuitNow phone number",
     help: "Use the phone number registered for your DuitNow receiving account. The organiser may use it only to pay a selected winner.",
+    limit: "Each App and each DuitNow phone number can enter only once per monthly draw.",
     placeholder: "Example: 012 345 6789",
     submit: "Submit",
     sending: "Submitting…",
@@ -19,11 +20,14 @@ const COPY = {
     locked: "The form opens after you have used the App for 30 hours this month.",
     progress: "Browsing time",
     invalid: "Enter a valid Malaysian mobile number.",
+    deviceDuplicate: "This App has already entered this month's lucky draw.",
+    phoneDuplicate: "This DuitNow phone number has already entered this month's lucky draw.",
     failed: "Submission failed. Please try again.",
   },
   ms: {
     title: "Masukkan nombor telefon DuitNow",
     help: "Gunakan nombor telefon yang didaftarkan untuk akaun penerima DuitNow anda. Penganjur hanya menggunakannya untuk membayar pemenang yang dipilih.",
+    limit: "Setiap App dan setiap nombor telefon DuitNow hanya boleh menyertai sekali bagi setiap cabutan bulanan.",
     placeholder: "Contoh: 012 345 6789",
     submit: "Hantar",
     sending: "Menghantar…",
@@ -31,11 +35,14 @@ const COPY = {
     locked: "Borang dibuka selepas anda menggunakan App selama 30 jam bulan ini.",
     progress: "Masa melayari",
     invalid: "Masukkan nombor telefon mudah alih Malaysia yang sah.",
+    deviceDuplicate: "App ini sudah menyertai cabutan bulan ini.",
+    phoneDuplicate: "Nombor telefon DuitNow ini sudah menyertai cabutan bulan ini.",
     failed: "Penghantaran gagal. Sila cuba lagi.",
   },
   zh: {
     title: "输入 DuitNow 手机号",
     help: "请填写 DuitNow 收款账户登记的马来西亚手机号码。主办方只会用它联系及发放奖金。",
+    limit: "每台 App 和每个 DuitNow 手机号码，每月只能参加一次。",
     placeholder: "例如：012 345 6789",
     submit: "发送",
     sending: "发送中…",
@@ -43,6 +50,8 @@ const COPY = {
     locked: "本月浏览满 30 小时后即可填写。",
     progress: "本月浏览时间",
     invalid: "请填写有效的马来西亚手机号码。",
+    deviceDuplicate: "这台 App 本月已经参加过，不能重复提交。",
+    phoneDuplicate: "这个 DuitNow 手机号本月已经参加过，不能重复提交。",
     failed: "提交失败，请再试一次。",
   },
 } as const;
@@ -113,6 +122,16 @@ export default function LuckyDrawEntryForm({ lang, dialog = false }: { lang: Lan
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ deviceId, phone, browsingMinutes, lang }),
       });
+      const result = await response.json().catch(() => ({})) as { reason?: string };
+      if (response.status === 409) {
+        if (result.reason === "phone already entered") {
+          setMessage(copy.phoneDuplicate);
+        } else {
+          setMessage(copy.deviceDuplicate);
+          try { localStorage.setItem("mkt_lucky_entry_submitted_" + browsingMonthKey(), "1"); } catch { /* storage may be unavailable */ }
+        }
+        return;
+      }
       if (!response.ok) throw new Error("HTTP " + response.status);
       setSubmitted(true);
       setPhone("");
@@ -131,6 +150,7 @@ export default function LuckyDrawEntryForm({ lang, dialog = false }: { lang: Lan
       : { marginTop: 18, padding: "20px", border: "1px solid #e6c86b", borderRadius: 18, background: "#fffaf0" }}>
       <h2 style={{ margin: 0, color: "#3d2a05", fontSize: 21 }}>{copy.title}</h2>
       <p style={{ margin: "7px 0 14px", color: "#6b5a38", fontSize: 14, lineHeight: 1.5 }}>{copy.help}</p>
+      <p style={{ margin: "-5px 0 14px", color: "#a31919", fontSize: 13, lineHeight: 1.45, fontWeight: 800 }}>{copy.limit}</p>
 
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginBottom: 6, fontSize: 12, fontWeight: 800, color: unlocked ? "#1b6b3a" : "#7a5a13" }}>
         <span>{copy.progress}</span>

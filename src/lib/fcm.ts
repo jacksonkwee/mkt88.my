@@ -119,6 +119,17 @@ export async function firestoreGet<T>(path: string): Promise<T | null> {
   }
 }
 
+/** Read one Firestore document as plain string fields. */
+export async function firestoreGetFields(path: string): Promise<Record<string, string> | null> {
+  const doc = await firestoreGet<FirestoreDoc>(path);
+  if (!doc) return null;
+  const fields: Record<string, string> = {};
+  for (const [key, value] of Object.entries(doc.fields || {})) {
+    if (typeof value.stringValue === "string") fields[key] = value.stringValue;
+  }
+  return fields;
+}
+
 /** Read every document in a Firestore collection (string fields only). */
 export async function firestoreList(collection: string): Promise<{ id: string; fields: Record<string, string> }[]> {
   const sa = serviceAccount();

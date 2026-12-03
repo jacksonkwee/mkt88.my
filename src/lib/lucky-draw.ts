@@ -38,3 +38,7 @@ export function normalizeDuitNowPhone(value: unknown): string | null {
 export function luckyDrawEntryId(month: string, deviceId: string): string {
   return month + "_" + createHash("sha256").update(deviceId).digest("hex").slice(0, 32);
 }
+
+export function luckyDrawPhoneId(month: string, phone: string): string {
+  return month + "_" + createHash("sha256").update(phone).digest("hex").slice(0, 32);
+}
