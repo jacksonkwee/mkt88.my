@@ -267,7 +267,9 @@ const BOOT_SCRIPT = `
       return !!v && (v === prize[rank] || /^[-*]+$/.test(v));
     }
     function add(index, rank){
-      if(index < 0 || index >= cells.length || used.has(index) || !blankOrPromoted(index, rank)) return;
+      var alreadyRanked = false;
+      Object.keys(ranked).forEach(function(key){ if(ranked[key] === SPECIAL_RANKS[rank]) alreadyRanked = true; });
+      if(index < 0 || index >= cells.length || used.has(index) || alreadyRanked || !blankOrPromoted(index, rank)) return;
       ranked[index] = SPECIAL_RANKS[rank];
       used.add(index);
     }

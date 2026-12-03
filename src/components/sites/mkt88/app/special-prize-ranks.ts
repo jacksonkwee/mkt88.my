@@ -33,7 +33,13 @@ export function specialPrizeRanks({ prize, special, from, flags }: SpecialPrizeR
   const cells = special.slice(0, 13);
   const used = new Set<number>();
   const add = (index: number, rankIndex: number) => {
-    if (index < 0 || index >= cells.length || used.has(index) || !isBlankOrPromoted(cells[index], numbers[rankIndex])) return;
+    if (
+      index < 0 ||
+      index >= cells.length ||
+      used.has(index) ||
+      [...ranked.values()].includes(SPECIAL_PRIZE_RANKS[rankIndex]) ||
+      !isBlankOrPromoted(cells[index], numbers[rankIndex])
+    ) return;
     ranked.set(index, SPECIAL_PRIZE_RANKS[rankIndex]);
     used.add(index);
   };
