@@ -40,6 +40,7 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataR
   { path: "/dabogong", priority: 0.7, changeFrequency: "monthly" },
   { path: "/draw-schedule", priority: 0.8, changeFrequency: "weekly" },
   { path: "/statistics", priority: 0.7, changeFrequency: "daily" },
+  { path: "/lucky-draw", priority: 0.7, changeFrequency: "weekly" },
   { path: "/favourites", priority: 0.4, changeFrequency: "monthly" },
   { path: "/about", priority: 0.5, changeFrequency: "monthly" },
   { path: "/contact", priority: 0.5, changeFrequency: "monthly" },

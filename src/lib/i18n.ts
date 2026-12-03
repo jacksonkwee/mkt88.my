@@ -75,6 +75,7 @@ export const STRINGS: Record<string, Row> = {
   history:         { en: "Number History",    ms: "Sejarah Nombor",  zh: "开彩记录" },
   hot:             { en: "Hot Numbers",       ms: "Nombor Panas",    zh: "热门号码" },
   rate:            { en: "Rate us",           ms: "Nilai Kami",      zh: "评分" },
+  activity:        { en: "Activity",         ms: "Aktiviti",       zh: "活动" },
   settings:        { en: "Settings",          ms: "Tetapan",         zh: "设置" },
   lucky:           { en: "Lucky Number", ms: "Nombor Bertuah", zh: "幸运号码" },
   seeLive:         { en: "See live results",  ms: "Lihat Keputusan Langsung", zh: "查看成绩" },
