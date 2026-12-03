@@ -111,7 +111,7 @@ export default async function SupremeTotoPage() {
   return (
     <>
       <Header />
-      <RegionButtons />
+      <RegionButtons hideGames />
       <main className="container py-4">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 

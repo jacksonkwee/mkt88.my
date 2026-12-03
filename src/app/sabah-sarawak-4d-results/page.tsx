@@ -59,7 +59,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
   return (
     <>
       <Header />
-      <RegionButtons />
+      <RegionButtons hideGames />
       {op ? (
         <div className="d-lg-none">
           <GamePager name={op || "sabah88"} showPast />

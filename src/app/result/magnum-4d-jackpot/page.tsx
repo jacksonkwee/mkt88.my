@@ -128,7 +128,7 @@ export default async function MagnumJackpotPage() {
   return (
     <>
       <Header />
-      <RegionButtons />
+      <RegionButtons hideGames />
       <main className="container py-4">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 

@@ -20,7 +20,7 @@ export default async function Page() {
   return (
     <>
       <Header />
-      <RegionButtons />
+      <RegionButtons hideGames />
       <div className="d-lg-none">
         <GamePager name="sg" showPast />
       </div>

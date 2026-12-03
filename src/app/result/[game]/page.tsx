@@ -99,7 +99,7 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
           all; this names it for Google and for a screen reader without
           drawing anything (see .sr-only). */}
       <h1 className="sr-only">{def.title}</h1>
-      <RegionButtons />
+      <RegionButtons hideGames />
       <div className="d-lg-none">
         <GamePager name={game} snap={snapProp} showPast />
       </div>
