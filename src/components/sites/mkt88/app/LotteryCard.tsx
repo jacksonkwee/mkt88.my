@@ -161,8 +161,6 @@ export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card
   const headerClass = ["row", "mx-0", "align-items-center", "justify-content-center", h.bgCls, "position-relative"]
     .filter(Boolean)
     .join(" ");
-  const displayName = toSimplified(h.name);
-  const magnumTitle = /^Magnum 4D\b/i.test(displayName || "");
   return (
     <div className={card.cardCls} id={card.id}>
       <div className="card-body p-2">
@@ -179,12 +177,7 @@ export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card
             broken heading (reported 11 Oct 2026 for the east games). The long
             ones are set a step smaller so the whole name still fits.
           */}
-          <div
-            className={"lottery-name" + (hideLogo ? " no-logo" : "") + (magnumTitle ? " mkt-magnum-title" : "")}
-            style={(displayName || "").length > 15 ? { fontSize: 15 } : undefined}
-          >
-            {displayName}
-          </div>
+          <div className={"lottery-name" + (hideLogo ? " no-logo" : "")} style={(toSimplified(h.name) || "").length > 15 ? { fontSize: 15 } : undefined}>{toSimplified(h.name)}</div>
         </div>
         <div className="row mx-0 justify-content-between">
           <div className="date">
