@@ -187,22 +187,21 @@ export default function MonthlyBrowsingTime() {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        gap: 4,
+        gap: 6,
         padding: "8px 6px",
         borderRadius: 16,
         border: "1px solid var(--j-border-soft, #dedede)",
         background: "#fff",
         color: "var(--brand, #cc0000)",
-        fontSize: 18,
+        fontSize: 22,
         fontWeight: 900,
         lineHeight: 1,
         fontVariantNumeric: "tabular-nums",
         pointerEvents: "none",
       }}
     >
-      <span aria-hidden="true" style={{ fontSize: 15 }}>◷</span>
-      <span>{String(hours).padStart(2, "0")}<small style={{ fontSize: 10, marginLeft: 2 }}>H</small></span>
-      <span>{String(minutes).padStart(2, "0")}<small style={{ fontSize: 10, marginLeft: 2 }}>M</small></span>
+      <span>{String(hours).padStart(2, "0")}<small style={{ fontSize: 11, marginLeft: 2 }}>H</small></span>
+      <span>{String(minutes).padStart(2, "0")}<small style={{ fontSize: 11, marginLeft: 2 }}>M</small></span>
     </div>
   );
 }
