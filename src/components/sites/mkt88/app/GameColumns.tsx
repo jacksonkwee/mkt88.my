@@ -38,7 +38,7 @@ const EAST_GAME = /^table-(8|9|10)\b/;
  * A 6D card always sits directly under its own 4D card, and the two-draw
  * games (Perdana / Lucky HariHari) put the draw whose result is out on the left.
  */
-export default function GameColumns({ ids, snap: serverSnap, wide }: { ids: string[]; snap?: unknown; wide?: boolean }) {
+export default function GameColumns({ ids, snap: serverSnap, wide, hideLogos }: { ids: string[]; snap?: unknown; wide?: boolean; hideLogos?: boolean }) {
   const clockNight = useDrawOrder();
   const ctxSnap = useSnap();
   /*
@@ -92,7 +92,7 @@ export default function GameColumns({ ids, snap: serverSnap, wide }: { ids: stri
         <div key={col.key} className={"col-12 col-sm-12 col-md-6 mt-2 px-1 " + (wide && EAST_GAME.test(col.key) ? "col-lg-8 mkt-east-col" : "col-lg-4")}>
           {col.items.map((c, i) => (
             <div key={c.id} className={i > 0 ? "mt-3" : ""}>
-              <LotteryCard card={c} {...overridesFor(snap, c.id, c.cardCls)} />
+              <LotteryCard card={c} {...overridesFor(snap, c.id, c.cardCls)} hideLogo={hideLogos} />
             </div>
           ))}
         </div>

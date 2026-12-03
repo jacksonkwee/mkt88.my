@@ -112,7 +112,7 @@ function Cell(props: { cell: CardCell; override?: string; values?: Record<string
   return <Tag {...attrs} style={style} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export default function LotteryCard({ card, values, prizeSet }: { card: LotteryCardData } & CardOverride) {
+export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card: LotteryCardData; hideLogo?: boolean } & CardOverride) {
   const h = card.header;
   /*
    * Cards the operator only ever printed carry already-final numbers and must
@@ -165,7 +165,7 @@ export default function LotteryCard({ card, values, prizeSet }: { card: LotteryC
     <div className={card.cardCls} id={card.id}>
       <div className="card-body p-2">
         <div className={headerClass}>
-          {h.logo.src ? (
+          {h.logo.src && !hideLogo ? (
             <div className="lottery-logo">
               <img loading="lazy" src={toLocal(h.logo.src)} alt={h.logo.alt} />
             </div>
@@ -177,7 +177,7 @@ export default function LotteryCard({ card, values, prizeSet }: { card: LotteryC
             broken heading (reported 11 Oct 2026 for the east games). The long
             ones are set a step smaller so the whole name still fits.
           */}
-          <div className="lottery-name" style={(toSimplified(h.name) || "").length > 15 ? { fontSize: 15 } : undefined}>{toSimplified(h.name)}</div>
+          <div className={"lottery-name" + (hideLogo ? " no-logo" : "")} style={(toSimplified(h.name) || "").length > 15 ? { fontSize: 15 } : undefined}>{toSimplified(h.name)}</div>
         </div>
         <div className="row mx-0 justify-content-between">
           <div className="date">

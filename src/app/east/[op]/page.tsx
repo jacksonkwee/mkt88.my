@@ -49,9 +49,9 @@ export default async function EastPage({ params }: { params: Promise<{ op: strin
       {/* Same as /result/[game]: no visible page title, so the name lives here
           for Google and for a screen reader (see .sr-only). */}
       <h1 className="sr-only">{o.title}</h1>
-      <RegionButtons hideGames />
+      <RegionButtons />
       <div className="d-lg-none">
-        <GamePager name={o.pager} snap={snapProp} showPast />
+        <GamePager name={o.pager} snap={snapProp} showPast hideLogos />
       </div>
       <div className="d-none d-lg-block mkt-past-scope">
         <main className="container flex-shrink-0">
@@ -60,7 +60,7 @@ export default async function EastPage({ params }: { params: Promise<{ op: strin
               <GamePastFilter slug={o.pager} name={o.name} kind="my" />
             </div>
           </div>
-          <GameColumns ids={EAST_CARD_IDS[o.pager]} snap={snapProp} wide />
+          <GameColumns ids={EAST_CARD_IDS[o.pager]} snap={snapProp} wide hideLogos />
         </main>
       </div>
       <Footer />

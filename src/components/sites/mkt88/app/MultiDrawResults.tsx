@@ -16,7 +16,7 @@ function getCard(id: string): LotteryCardData | undefined {
   return byId.get(id);
 }
 
-export default function MultiDrawResults({ snap: serverSnap }: { snap?: unknown } = {}) {
+export default function MultiDrawResults({ snap: serverSnap, hideLogos }: { snap?: unknown; hideLogos?: boolean } = {}) {
   const clockNight = useDrawOrder();
   const ctxSnap = useSnap();
   const snap = (serverSnap as ReturnType<typeof useSnap>) || ctxSnap;
@@ -63,7 +63,7 @@ export default function MultiDrawResults({ snap: serverSnap }: { snap?: unknown 
               <div key={ri} className="row mx-0">
                 {row.map((card) => (
                   <div key={card.id} className="col-12 col-md-6 col-lg-4 mt-3 px-1">
-                    <LotteryCard card={card} {...overridesFor(snap, card.id, card.cardCls)} />
+                    <LotteryCard card={card} {...overridesFor(snap, card.id, card.cardCls)} hideLogo={hideLogos} />
                   </div>
                 ))}
               </div>

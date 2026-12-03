@@ -7,7 +7,7 @@ import DirectTopAd from "./DirectTopAd";
  * Renders a captured page-content snapshot (innerHTML of the original
  * `main .container .col-sm-12`) verbatim with asset URLs localised.
  */
-export default function SnapshotPage({ html }: { html: string }) {
+export default function SnapshotPage({ html, hideLogos }: { html: string; hideLogos?: boolean }) {
   const safe = rewriteHtml(html);
   const rowStart = safe.indexOf('<div id="row">');
   let content = rowStart >= 0 ? safe.slice(rowStart) : safe;
@@ -15,7 +15,7 @@ export default function SnapshotPage({ html }: { html: string }) {
   if (descIdx >= 0) content = content.slice(0, descIdx);
   content = sanitizeResultHtml(stripAdHtml(content));
   return (
-    <main className="container flex-shrink-0">
+    <main className={"container flex-shrink-0" + (hideLogos ? " mkt-hide-card-logos" : "")}>
       <div className="row">
         <div className="col-sm-12">
           <DirectTopAd />

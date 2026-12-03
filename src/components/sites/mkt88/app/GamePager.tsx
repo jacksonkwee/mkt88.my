@@ -98,11 +98,12 @@ function embeddedSixValues(snap: Snap, id: string): Record<string, string> {
 // without pulling this pager (and the card data) into its bundle.
 export { GAME_PAGER_ORDER, gamePagerIndex };
 
-export default function GamePager({ initialIndex = 0, name, snap: serverSnap, showPast }: {
+export default function GamePager({ initialIndex = 0, name, snap: serverSnap, showPast, hideLogos }: {
   initialIndex?: number;
   name?: string;
   snap?: unknown;
   showPast?: boolean;
+  hideLogos?: boolean;
 }) {
   const clockNight = useDrawOrder();
   const ctxSnap = useSnap();
@@ -451,10 +452,10 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
               const props = Object.keys(values).length ? { ...overrides, values } : overrides;
               return / six-jp$| six-one$/.test(card.cardCls) ? (
                 <div key={card.id} className="mt-3">
-                  <LotteryCard card={card} {...props} />
+                  <LotteryCard card={card} {...props} hideLogo={hideLogos} />
                 </div>
               ) : (
-                <LotteryCard key={card.id} card={card} {...props} />
+                <LotteryCard key={card.id} card={card} {...props} hideLogo={hideLogos} />
               );
             });
           })()}

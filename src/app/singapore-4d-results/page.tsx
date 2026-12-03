@@ -20,9 +20,9 @@ export default async function Page() {
   return (
     <>
       <Header />
-      <RegionButtons hideGames />
+      <RegionButtons />
       <div className="d-lg-none">
-        <GamePager name="sg" showPast />
+        <GamePager name="sg" showPast hideLogos />
       </div>
       <div className="d-none d-lg-block mkt-past-scope">
         <div className="container flex-shrink-0">
@@ -32,7 +32,7 @@ export default async function Page() {
             </div>
           </div>
         </div>
-        <SnapshotPage html={colHtml} />
+        <SnapshotPage html={colHtml} hideLogos />
       </div>
       <SeoText
         heading="Singapore Pools 4D Results 新加坡4D开彩结果"

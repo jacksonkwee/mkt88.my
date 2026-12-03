@@ -1540,6 +1540,15 @@ header.sticky-top .navbar > .container > a > .d-flex {
   line-height: 1.15;
   text-align: center;
 }
+.card.outer-box .lottery-name.no-logo {
+  margin-left: 0;
+}
+.mkt-hide-card-logos .card.outer-box .lottery-logo {
+  display: none !important;
+}
+.mkt-hide-card-logos .card.outer-box .lottery-name {
+  margin-left: 0;
+}
 .card.outer-box > .card-body > .row.justify-content-between {
   margin: 0 !important;
   padding: 8px 4px 7px;

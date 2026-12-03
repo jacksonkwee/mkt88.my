@@ -19,7 +19,7 @@ export default function Lotto4d() {
       {/* No visible page title on this route, so the name is here for Google
           and for a screen reader without drawing anything (see .sr-only). */}
       <h1 className="sr-only">Lotto 4D, 豪龙 4D Dragon, 9 Lotto, Perdana, Lucky HariHari 开彩成绩</h1>
-      <RegionButtons hideGames />
+      <RegionButtons />
       <Lotto4DPage />
       <Footer />
       <GoogleAdsense />

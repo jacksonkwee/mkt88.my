@@ -16,8 +16,8 @@ export default function CambodiaResultsPage() {
   return (
     <>
       <Header />
-      <RegionButtons hideGames />
-      <MultiDrawResults />
+      <RegionButtons />
+      <MultiDrawResults hideLogos />
       <Footer />
       <GoogleAdsense />
     </>

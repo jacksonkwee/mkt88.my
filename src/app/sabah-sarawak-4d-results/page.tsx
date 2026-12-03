@@ -59,10 +59,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
   return (
     <>
       <Header />
-      <RegionButtons hideGames />
+      <RegionButtons />
       {op ? (
         <div className="d-lg-none">
-          <GamePager name={op || "sabah88"} showPast />
+          <GamePager name={op || "sabah88"} showPast hideLogos />
         </div>
       ) : null}
       <div className={"mkt-past-scope" + (op ? " d-none d-lg-block" : "")}>
@@ -73,7 +73,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
             </div>
           </div>
           {/* The three cards sit side by side, like the 4D Result page. */}
-          <GameColumns ids={EAST_ROWS} snap={snapProp} />
+          <GameColumns ids={EAST_ROWS} snap={snapProp} hideLogos />
         </main>
       </div>
       <EastFilter />
