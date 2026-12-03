@@ -12,7 +12,6 @@ import { RESULT_ALERT_KEY } from "./ResultAlerts";
 import NoticeBar from "./NoticeBar";
 import { gamePagerIndex } from "./sites/mkt88/app/game-order";
 import MonthlyBrowsingTime from "./MonthlyBrowsingTime";
-import LuckyDrawAlert from "./LuckyDrawAlert";
 
 /** Icons cropped from the artwork supplied for the app home screen. */
 const HOME = "/sites/mkt88/app/app-home";
@@ -145,7 +144,6 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
   const [lang, setLang] = useLang();
   const [specialDraw, setSpecialDraw] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [luckyAlertOpen, setLuckyAlertOpen] = useState(false);
   const [keepOn, setKeepOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [alertsOn, setAlertsOn] = useState(true);
@@ -176,14 +174,6 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
     if (typeof window === "undefined") return;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
     if (today === "2026-10-27" || today === "2026-12-29") setSpecialDraw(true);
-  }, []);
-
-  // A fresh app launch shows the current language's lucky-draw reminder.
-  // It is intentionally not remembered after closing: the next launch shows it again.
-  useEffect(() => {
-    if (!isCapacitorApp() || isAdminPath() || !isHomePath()) return;
-    const timer = window.setTimeout(() => setLuckyAlertOpen(true), 180);
-    return () => window.clearTimeout(timer);
   }, []);
 
   const lockRef = useRef<WakeLockSentinelLike | null>(null);
@@ -438,7 +428,6 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
     // The icon artwork already reads 恭喜发财, so no second Chinese label here.
     { href: "#", logo: HOME + "/gongxi.png?v=2", name: "Lucky Numbers", key: "lucky", lucky: true },
     { href: PLAY_URL, logo: HOME + "/rate-us.png?v=2", name: "Rate us", zh: "评分", key: "rate" },
-    { href: "/lucky-draw", logo: HOME + "/activity.svg?v=1", name: "Activity", key: "activity" },
     { href: "#", logo: "", name: "Settings", zh: "设置", key: "settings", settings: true },
   ];
 
@@ -646,12 +635,6 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
         </div>
       ) : null}
 
-      {luckyAlertOpen ? (
-        <LuckyDrawAlert
-          lang={lang}
-          onClose={() => setLuckyAlertOpen(false)}
-        />
-      ) : null}
     </div>
   );
 }
