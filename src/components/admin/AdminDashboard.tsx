@@ -5,6 +5,7 @@ import cardsRaw from "../sites/mkt88/app/cards-data.json";
 import lottoRaw from "../sites/mkt88/app/lotto-data.json";
 import { EAST_CARDS } from "../sites/mkt88/app/east-cards";
 import { SG_CARDS } from "../sites/mkt88/app/sg-cards";
+import LuckyDrawReportAdmin from "./LuckyDrawReportAdmin";
 
 type Any = Record<string, any>;
 
@@ -438,6 +439,8 @@ export default function AdminDashboard() {
     <div style={{ maxWidth: 760, margin: "24px auto", padding: "0 16px" }}>
       <h1 style={{ fontSize: 22 }}>Admin Panel</h1>
       <p style={{ color: "var(--muted)" }}>Logged in. Changes apply instantly across the whole site.</p>
+
+      <LuckyDrawReportAdmin />
 
       {health ? (
         <Section

@@ -119,6 +119,42 @@ export async function firestoreGet<T>(path: string): Promise<T | null> {
   }
 }
 
+/** Read every document in a Firestore collection (string fields only). */
+export async function firestoreList(collection: string): Promise<{ id: string; fields: Record<string, string> }[]> {
+  const sa = serviceAccount();
+  if (!sa) return [];
+  const token = await accessToken(sa);
+  if (!token) return [];
+  const out: { id: string; fields: Record<string, string> }[] = [];
+  let pageToken = "";
+  for (let page = 0; page < 40; page++) {
+    const url = `${db(sa)}/${collection}?pageSize=300${pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : ""}`;
+    let json: { documents?: FirestoreDoc[]; nextPageToken?: string };
+    try {
+      const res = await fetch(url, {
+        headers: { Authorization: "Bearer " + token },
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) break;
+      json = (await res.json()) as typeof json;
+    } catch {
+      break;
+    }
+    for (const doc of json.documents || []) {
+      const fields: Record<string, string> = {};
+      for (const [key, value] of Object.entries(doc.fields || {})) {
+        if (typeof value.stringValue === "string") fields[key] = value.stringValue;
+      }
+      const id = (doc.name || "").split("/").pop() || "";
+      if (id) out.push({ id, fields });
+    }
+    if (!json.nextPageToken) break;
+    pageToken = json.nextPageToken;
+  }
+  return out;
+}
+
 /** Create or replace one Firestore document (plain string fields). */
 export async function firestorePut(path: string, fields: Record<string, string>): Promise<boolean> {
   const sa = serviceAccount();

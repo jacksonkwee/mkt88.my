@@ -28,6 +28,10 @@ function monthKey(date = new Date()): string {
   return value("year") + "-" + value("month");
 }
 
+export function browsingMonthKey(): string {
+  return monthKey();
+}
+
 function persist(current: StoredUsage): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
@@ -133,6 +137,18 @@ function subscribe(listener: () => void): () => void {
 
 function currentElapsed(): number {
   return usage?.elapsedMs || 0;
+}
+
+/** Current monthly browsing minutes, shared with the lucky-draw entry form. */
+export function useMonthlyBrowsingMinutes(): number {
+  const [minutes, setMinutes] = useState(0);
+
+  useEffect(() => {
+    if (!isCapacitorApp()) return;
+    return subscribe(() => setMinutes(Math.floor(currentElapsed() / 60_000)));
+  }, []);
+
+  return minutes;
 }
 
 export default function MonthlyBrowsingTime() {

@@ -11,8 +11,9 @@ import { useLang, tr, LANG_LABEL } from "../lib/i18n";
 import { RESULT_ALERT_KEY } from "./ResultAlerts";
 import NoticeBar from "./NoticeBar";
 import { gamePagerIndex } from "./sites/mkt88/app/game-order";
-import MonthlyBrowsingTime from "./MonthlyBrowsingTime";
+import MonthlyBrowsingTime, { browsingMonthKey, useMonthlyBrowsingMinutes } from "./MonthlyBrowsingTime";
 import LuckyDrawAlert from "./LuckyDrawAlert";
+import LuckyDrawEntryDialog from "./LuckyDrawEntryDialog";
 
 /** Icons cropped from the artwork supplied for the app home screen. */
 const HOME = "/sites/mkt88/app/app-home";
@@ -146,9 +147,12 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
   const [specialDraw, setSpecialDraw] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [luckyAlertOpen, setLuckyAlertOpen] = useState(false);
+  const [luckyEntryOpen, setLuckyEntryOpen] = useState(false);
   const [keepOn, setKeepOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [alertsOn, setAlertsOn] = useState(true);
+  const browsingMinutes = useMonthlyBrowsingMinutes();
+  const luckyEntryPromptMonth = useRef("");
 
   /*
    * The 恭喜发财 reminders open the app at /?lucky=<number>, so the popup is
@@ -184,6 +188,18 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
     const timer = window.setTimeout(() => setLuckyAlertOpen(true), 180);
     return () => window.clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (!isCapacitorApp() || isAdminPath() || browsingMinutes < 30 * 60) return;
+    const month = browsingMonthKey();
+    if (luckyEntryPromptMonth.current === month) return;
+    try {
+      if (localStorage.getItem("mkt_lucky_entry_submitted_" + month) === "1") return;
+    } catch { /* storage may be unavailable */ }
+    luckyEntryPromptMonth.current = month;
+    setLuckyAlertOpen(false);
+    setLuckyEntryOpen(true);
+  }, [browsingMinutes]);
 
   const lockRef = useRef<WakeLockSentinelLike | null>(null);
 
@@ -649,6 +665,13 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
         <LuckyDrawAlert
           lang={lang}
           onClose={() => setLuckyAlertOpen(false)}
+        />
+      ) : null}
+
+      {luckyEntryOpen ? (
+        <LuckyDrawEntryDialog
+          lang={lang}
+          onClose={() => setLuckyEntryOpen(false)}
         />
       ) : null}
     </div>
