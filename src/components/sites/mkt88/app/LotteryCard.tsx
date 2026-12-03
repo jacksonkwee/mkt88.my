@@ -202,13 +202,27 @@ export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card
                       const id = c.attrs?.["data-id"] || "";
                       let override = id ? values?.[id] : undefined;
                       const prizeRank = ti === 1 && /lottery-number/.test(c.cls || "") ? specialRanks.get(nth) : undefined;
+                      const builtIn = (c.html || "").replace(/<[^>]+>/g, "").trim();
+                      // On a moved draw, a value equal to the card's old baked
+                      // result is inherited data, even if the source relabelled
+                      // its date. Clear it before adding anything new.
+                      if (
+                        drawMoved &&
+                        id &&
+                        id !== "date" &&
+                        id !== "draw_no" &&
+                        override !== undefined &&
+                        builtIn &&
+                        String(override).trim() === builtIn
+                      ) {
+                        override = "----";
+                      }
                       // The live data lists this cell but has no value for it yet.
                       // On a card whose date has moved, a number still baked in
                       // belongs to the previous draw, so show "----". Only cells
                       // that actually hold a number are touched, so labels and
                       // zodiac names keep their built-in text.
                       if (override === "" && drawMoved && id !== "date" && id !== "draw_no") {
-                        const builtIn = (c.html || "").replace(/<[^>]+>/g, "").trim();
                         if (/^\d+$/.test(builtIn) || /lottery-prize-number|lottery-number/.test(c.cls || "")) override = "----";
                       }
                       const isNum = /lottery-prize-number|lottery-number/.test(c.cls || "");

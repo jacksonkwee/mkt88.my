@@ -133,6 +133,9 @@ function applySnapshot(): boolean {
       const curDay = dateScore(curDate);
       if (!savedDay && curDay) continue;
       if (savedDay && curDay && savedDay < curDay) continue;
+      const savedNo = String(vals.draw_no || "").trim();
+      const curNo = (card.querySelector('[data-id="draw_no"]')?.textContent || "").trim();
+      if (savedNo && curNo && !isDash(savedNo) && !isDash(curNo) && savedNo !== curNo) continue;
       for (const [k, v] of Object.entries(vals)) {
         const el = card.querySelector('[data-id="' + k + '"]');
         if (el && (el.textContent || "").trim() !== v) { el.textContent = v; el.classList.remove("live-pending"); applied++; }
@@ -424,6 +427,9 @@ function applySet(card: Element, s: PrizeSet, live = false, copyDate = "") {
    * 1st prize was already lettered H (reported 6 Oct 2026).
    */
   if (!hasAny(s.prize) && !hasAny(s.special) && !hasAny(s.cons) && !newDraw) return;
+  // A new date or draw number starts with a clean board. Only values published
+  // for that new draw are written after this point.
+  if (newDraw) clearCardResults(card);
   // force = true: the operator's board is taken exactly as published, blanks
   // included. It is the same source the official site shows, and skipping a
   // blank is what left a past draw's number in a cell the operator had cleared.
@@ -600,6 +606,9 @@ function applySixValues(cardId: string, s: SixSet | null, live = false, copyDate
   if (!s) return;
   applyToCardsById(cardId, (card) => {
     const cardDate = (card.querySelector('[data-id="date"]')?.textContent || "").trim();
+    const drawDate = s.date || copyDate;
+    const nextDay = dateScore(drawDate), currentDay = dateScore(cardDate);
+    if (nextDay && currentDay && nextDay > currentDay) clearCardResults(card);
     const pending = new Map<string, string>();
     const stage = (id: string, v: string | undefined) => {
       if (v === undefined) return;
@@ -623,6 +632,9 @@ function applySixValues(cardId: string, s: SixSet | null, live = false, copyDate
 function applyIdValues(cardId: string, vals: Record<string, string>, live = false, copyDate = "") {
   applyToCardsById(cardId, (card) => {
     const cardDate = (card.querySelector('[data-id="date"]')?.textContent || "").trim();
+    const drawDate = vals.date || copyDate;
+    const nextDay = dateScore(drawDate), currentDay = dateScore(cardDate);
+    if (nextDay && currentDay && nextDay > currentDay) clearCardResults(card);
     const pending: { el: Element; v: string }[] = [];
     for (const [id, v] of Object.entries(vals)) {
       const el = card.querySelector('[data-id="' + id + '"]');
@@ -781,9 +793,17 @@ async function gdInfo(): Promise<GdInfo | null> {
   return cand[0];
 }
 
-function clearCardNumbers(card: Element) {
-  for (const el of card.querySelectorAll("td.lottery-prize-number, td.lottery-number")) {
-    if ((el.textContent || "") !== "") { el.textContent = "----"; el.classList.remove("live-pending"); }
+function clearCardResults(card: Element) {
+  for (const el of card.querySelectorAll(
+    "td.lottery-prize-number, td.lottery-number, [data-id^='six_'], [data-id*='jackpot']"
+  )) {
+    const value = (el.textContent || "").trim();
+    if (!value || value === "+") continue;
+    el.textContent = "----";
+    el.classList.remove("live-pending");
+    el.removeAttribute("data-letter");
+    el.removeAttribute("data-prize-rank");
+    el.removeAttribute("data-jp-stale");
   }
 }
 
@@ -942,7 +962,7 @@ async function updateGdNineCards() {
         if (dt && dt.textContent !== dateLbl) {
         setText(dt, dateLbl, true);
           // Only wipe the old numbers when the draw date actually changes.
-          clearCardNumbers(nineCard);
+          clearCardResults(nineCard);
         }
         if (ns.prize && ns.prize.length) applySet(nineCard, { ...ns, date: dateLbl });
       }
@@ -1084,6 +1104,7 @@ function applyCardMap(
       const inDraw = (vals.draw_no || "").trim();
       const drawChanged = !!inDraw && !isDash(inDraw) && !!curDraw && !isDash(curDraw) && inDraw !== curDraw;
       const newDraw = (!!vals.date && vals.date.trim() !== curDate) || drawChanged;
+      if (newDraw) clearCardResults(card);
       for (const [id, v] of Object.entries(vals)) {
         // Never blank a value a live source has already filled - the same rule
         // GamePager uses when it writes the server snapshot. The snapshot still
