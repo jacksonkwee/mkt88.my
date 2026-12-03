@@ -234,6 +234,80 @@ const BOOT_SCRIPT = `
   // the page, so an older board is refused no matter what the card currently
   // shows.
   var newestDay = {};
+  var SPECIAL_RANK_CLASSES = ["table-1", "table-6", "table-8", "table-10", "table-13", "table-15", "table-16", "table-17"];
+  var SPECIAL_RANKS = ["1ST", "2ND", "3RD"];
+  function prizeNumber(v){
+    var m = String(v || "").match(/[0-9]{4}/);
+    return m ? m[0] : "";
+  }
+  function markSpecialPrizeRanks(card, flags, from){
+    if(!card || !card.classList) return;
+    var enabled = false;
+    for(var ci=0; ci<SPECIAL_RANK_CLASSES.length; ci++){
+      if(card.classList.contains(SPECIAL_RANK_CLASSES[ci])){ enabled = true; break; }
+    }
+    var tables = card.querySelectorAll("table");
+    if(!enabled || !tables[0] || !tables[1]) return;
+    var cells = Array.prototype.slice.call(tables[1].querySelectorAll("td.lottery-number"), 0, 13);
+    var prizeCells = Array.prototype.slice.call(tables[0].querySelectorAll("td.lottery-prize-number"), 0, 3);
+    var ids = ["first_prize", "second_prize", "third_prize"];
+    var prize = ids.map(function(id, i){
+      var el = card.querySelector('[data-id="' + id + '"]');
+      return prizeNumber(el ? el.textContent : (prizeCells[i] ? prizeCells[i].textContent : ""));
+    });
+    if(!prize.every(function(v){ return /^[0-9]{4}$/.test(v); }) || new Set(prize).size !== 3){
+      for(var rc=0; rc<cells.length; rc++) cells[rc].removeAttribute("data-prize-rank");
+      return;
+    }
+    var special = cells.map(function(cell){ return prizeNumber(cell.textContent) || (cell.textContent || "").trim(); });
+    var ranked = {};
+    var used = new Set();
+    function blankOrPromoted(index, rank){
+      var v = special[index];
+      return !!v && (v === prize[rank] || /^[-*]+$/.test(v));
+    }
+    function add(index, rank){
+      if(index < 0 || index >= cells.length || used.has(index) || !blankOrPromoted(index, rank)) return;
+      ranked[index] = SPECIAL_RANKS[rank];
+      used.add(index);
+    }
+    for(var ri=0; ri<3; ri++){
+      var raw = String((flags && (flags["__prizeSpecial" + (ri + 1)] || flags["__prizeLetter" + (ri + 1)])) || "").toUpperCase();
+      var li = "ABCDEFGHIJKLM".indexOf(raw);
+      var ni = Number(raw);
+      if(li >= 0) add(li, ri);
+      else if(Number.isInteger(ni) && ni >= 1 && ni <= 13) add(ni - 1, ri);
+    }
+    for(var fi=0; fi<3; fi++){
+      var letter = String((from && from[fi]) || "").toUpperCase();
+      var fli = "ABCDEFGHIJKLM".indexOf(letter);
+      if(fli >= 0) add(fli, fi);
+    }
+    for(var mi=0; mi<3; mi++){
+      for(var sj=0; sj<special.length; sj++){
+        if(!used.has(sj) && special[sj] === prize[mi]){ add(sj, mi); break; }
+      }
+    }
+    for(var bi=0; bi<3; bi++){
+      for(var bj=0; bj<special.length; bj++){
+        if(!used.has(bj) && blankOrPromoted(bj, bi)){ add(bj, bi); break; }
+      }
+    }
+    for(var xi=0; xi<cells.length; xi++){
+      if(ranked[xi]) cells[xi].setAttribute("data-prize-rank", ranked[xi]);
+      else cells[xi].removeAttribute("data-prize-rank");
+    }
+  }
+  function markAllSpecialPrizeRanks(){
+    for(var ci=0; ci<SPECIAL_RANK_CLASSES.length; ci++){
+      var cls = SPECIAL_RANK_CLASSES[ci];
+      var cards = document.querySelectorAll(".card.outer-box." + cls + ":not(.mkt-past)");
+      for(var ni=0; ni<cards.length; ni++){
+        markSpecialPrizeRanks(cards[ni], snap && snap.cards ? snap.cards[cls] : null);
+      }
+    }
+  }
+  window.__MKT_MARK_RANKS__ = markAllSpecialPrizeRanks;
   function applyCards(cards){
     Object.keys(cards || {}).forEach(function(cls){
       var vals = cards[cls] || {};
@@ -257,6 +331,7 @@ const BOOT_SCRIPT = `
           var zi = nodes[i].querySelector('img[data-id="zodiac"]');
           if(zi) zi.setAttribute("src", zodiacPic(""));
         }
+        markSpecialPrizeRanks(nodes[i], vals);
       }
     });
   }
@@ -341,6 +416,7 @@ const BOOT_SCRIPT = `
     if(tables[2]){ var cn = tables[2].querySelectorAll("td.lottery-number"); (set.cons || []).forEach(function(v, i){ if(cn[i]) put(cn[i], v); }); }
     if(set.date) txt(card.querySelector('[data-id="date"]'), set.date);
     if(set.drawNo) txt(card.querySelector('[data-id="draw_no"]'), set.drawNo);
+    markSpecialPrizeRanks(card, null, set.from || []);
   }
   function applyCambodia(j){
     if(!j) return;
@@ -446,6 +522,7 @@ const BOOT_SCRIPT = `
     changed = false;
     if(snap && snap.cards) applyCards(snap.cards, snap.at);
     applyCambodia(snap);
+    markAllSpecialPrizeRanks();
     maskAncientCards();
     if(liveTreeReady){
       watchSix();
@@ -506,6 +583,7 @@ const BOOT_SCRIPT = `
   // LiveResults already refreshes the cards every 5s; this poll only keeps the
   // boot snapshot fresh for that re-apply, so it can run far less often.
   setInterval(function(){ if(document.visibilityState === "visible") pullAll(); }, 15000);
+  setInterval(markAllSpecialPrizeRanks, 1000);
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") pullAll(); });
   pullAll();
   /*

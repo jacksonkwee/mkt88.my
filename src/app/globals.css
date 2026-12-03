@@ -74,6 +74,7 @@
   --j-border: #ece7d8;
   --j-border-soft: #f1ede2;
   --j-amber: #ffc000;
+  --j-rank-red: #e31b2d;
   /* Amber is unreadable as small text on white (measured 2.1:1); this is the
      same hue dark enough to pass. */
   --j-amber-deep: #b8860b;
@@ -1231,6 +1232,17 @@ body.mkt-in-app .mkt-btn-secondary {
   }
 }
 
+/* Sabah 88 has five Special/Consolation cells per row. Its desktop-sized
+   numbers overflow the cells at every responsive breakpoint, so this grid gets
+   its own size while the 4D prize rows keep their larger emphasis. */
+.card.outer-box.table-10 table:nth-of-type(2) td.lottery-number,
+.card.outer-box.table-10 table:nth-of-type(3) td.lottery-number {
+  font-size: clamp(14px, 1.3vw, 18px) !important;
+  letter-spacing: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
 /*
  * Grand Dragon's consolation grid is the reference presentation for all four
  * Cambodia cards on both the website and the Android WebView. Before this,
@@ -1457,3 +1469,161 @@ body.mkt-in-app.mkt-boot-wait::before {
  * snapshot has been applied, so a stale amount is never read as the real one.
  */
 html:not(.mkt-jp-ready) [data-id*="jackpot"] { visibility: hidden; }
+
+/* ------------------------------------------------------------------ *
+ * Warm result-board direction                                         *
+ * Orange app chrome, yellow game title, calm white result panels,      *
+ * navy numbers and red rank accents.                                   *
+ * ------------------------------------------------------------------ */
+header.sticky-top {
+  background-color: var(--j-page) !important;
+  border-bottom: 3px solid var(--j-amber);
+  box-shadow: 0 3px 12px rgba(33, 27, 20, 0.12);
+}
+header.sticky-top .navbar,
+header.sticky-top .container {
+  background: transparent !important;
+}
+header.sticky-top .navbar > .container > a > .d-flex {
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 14px;
+  padding: 3px 9px;
+}
+.header-btn-group {
+  background: var(--j-page);
+}
+.header-btn-group a[aria-current="page"] {
+  background: var(--j-amber) !important;
+  border-color: var(--j-amber) !important;
+  color: var(--j-ink) !important;
+}
+
+.card.outer-box {
+  border: 1px solid var(--j-border);
+  border-top: 4px solid var(--j-amber);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 5px 18px rgba(35, 29, 23, 0.09);
+}
+.card.outer-box .card-body {
+  padding: 14px !important;
+}
+.card.outer-box > .card-body > .row.align-items-center {
+  min-height: 52px;
+  padding: 8px 9px !important;
+  border-radius: 15px;
+}
+.card.outer-box .lottery-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 42px;
+  min-height: 38px;
+  padding: 3px 5px;
+  border-radius: 10px;
+  background: #fff;
+}
+.card.outer-box .lottery-logo img {
+  max-height: 36px;
+}
+.card.outer-box .lottery-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  margin-left: 9px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  color: inherit !important;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+.card.outer-box > .card-body > .row.justify-content-between {
+  margin: 0 !important;
+  padding: 8px 4px 7px;
+  color: var(--j-muted);
+  font-size: 12px;
+}
+.card.outer-box > .card-body > .row.justify-content-between [data-id] {
+  color: var(--j-ink);
+  font-weight: 700;
+}
+.card.outer-box table {
+  margin: 7px 0 0 !important;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.card.outer-box td {
+  padding: 8px 6px;
+  border-color: var(--j-border) !important;
+  background: #fff !important;
+}
+.card.outer-box table:nth-of-type(1) td.lottery-prize-title {
+  color: var(--j-muted) !important;
+  font-size: 12px;
+  font-weight: 600;
+}
+.card.outer-box td.lottery-prize-number,
+.card.outer-box td.lottery-number {
+  color: var(--j-ink) !important;
+  font-size: 19px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.card.outer-box table:has(td.lottery-number) > tbody > tr:first-child > td {
+  padding: 10px 4px 8px;
+  border: 0 !important;
+  border-bottom: 1px solid var(--j-border) !important;
+  background: #fff !important;
+  color: var(--j-ink) !important;
+  font-size: 14px;
+  font-weight: 650;
+}
+.card.outer-box table:has(td.lottery-number) > tbody > tr:not(:first-child) > td:first-child {
+  border-left: 0 !important;
+}
+.card.outer-box table:has(td.lottery-number) > tbody > tr:not(:first-child) > td:last-child {
+  border-right: 0 !important;
+}
+.card.outer-box table:nth-of-type(2) td.lottery-number[data-prize-rank] {
+  position: relative !important;
+  color: transparent !important;
+  font-weight: 800 !important;
+}
+.card.outer-box table:nth-of-type(2) td.lottery-number[data-prize-rank]::before {
+  content: attr(data-prize-rank) !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  margin: 0 !important;
+  color: var(--j-rank-red) !important;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  line-height: 1;
+  white-space: nowrap;
+}
+body.mkt-in-app .mkt-past-filter-title {
+  color: var(--brand) !important;
+}
+
+@media (max-width: 430px) {
+  .card.outer-box {
+    border-radius: 20px;
+  }
+  .card.outer-box .lottery-name {
+    font-size: 15px !important;
+  }
+  .card.outer-box td.lottery-prize-number,
+  .card.outer-box td.lottery-number {
+    font-size: 17px !important;
+  }
+  .card.outer-box table:nth-of-type(2) td.lottery-number[data-prize-rank]::before {
+    font-size: 14px;
+  }
+}

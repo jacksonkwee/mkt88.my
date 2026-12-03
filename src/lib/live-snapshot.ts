@@ -1245,7 +1245,10 @@ function parseTotoLive(text: string): {
   const topStart = block.search(/Third Prize/i);
   const topEnd = block.search(/Special Prize/i);
   const topText = topStart >= 0 && topEnd > topStart ? block.slice(topStart + "Third Prize".length, topEnd) : "";
-  const topPairs = [...topText.matchAll(/\b([A-M])\s*(\d{4})\b/gi)].map((m) => m[2]);
+  const topPairs = [...topText.matchAll(/\b([A-M])\s*(\d{4})\b/gi)].map((m) => ({
+    letter: m[1].toUpperCase(),
+    number: m[2],
+  }));
   const topNums = [...topText.matchAll(/\b(\d{4})\b/g)].map((m) => m[1]);
   // A-M are the thirteen special boxes. A letter the operator has not drawn
   // yet (or has moved into the top three) is blank on its board and here.
@@ -1262,10 +1265,16 @@ function parseTotoLive(text: string): {
   const conText = conStart >= 0 ? block.slice(conStart + "Consolation Prize".length) : "";
   const cons = [...conText.matchAll(/\b(\d{4})\b/g)].map((m) => m[1]).slice(0, 10);
   for (let i = 0; i < 10; i++) four["consolation-" + (i + 1)] = cons[i] || "----";
-  const top = topPairs.length >= 3 ? topPairs : topNums.length >= 3 ? topNums : [];
+  const top = topPairs.length >= 3 ? topPairs.map((pair) => pair.number) : topNums.length >= 3 ? topNums : [];
   four.first_prize = top[0] || "----";
   four.second_prize = top[1] || "----";
   four.third_prize = top[2] || "----";
+  if (topPairs.length >= 3) {
+    topPairs.slice(0, 3).forEach((pair, index) => {
+      const cell = "ABCDEFGHIJKLM".indexOf(pair.letter);
+      if (cell >= 0) four["__prizeSpecial" + (index + 1)] = String(cell + 1);
+    });
+  }
   const zodiac = /TOTO 4D ZODIAC\s+(RAT|OX|TIGER|RABBIT|DRAGON|SNAKE|HORSE|GOAT|SHEEP|MONKEY|ROOSTER|CHICKEN|DOG|BOAR|PIG)\b/i.exec(text)?.[1];
   if (zodiac) four.zodiac = zodiac.toLowerCase();
 
@@ -1659,6 +1668,9 @@ async function magnumLiveToday(iso: string): Promise<Record<string, string> | nu
       date: weekdayOf(drawIso),
       draw_no: String(r.DrawID || "").trim() || "----",
       first_prize: p1.num, second_prize: p2.num, third_prize: p3.num,
+      __prizeSpecial1: p1.idx >= 0 ? String(p1.idx + 1) : "",
+      __prizeSpecial2: p2.idx >= 0 ? String(p2.idx + 1) : "",
+      __prizeSpecial3: p3.idx >= 0 ? String(p3.idx + 1) : "",
       /*
        * Jackpot Gold, worked out the way Magnum's own page works it out.
        *

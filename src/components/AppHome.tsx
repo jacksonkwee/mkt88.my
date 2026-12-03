@@ -36,18 +36,18 @@ type Tile = { href: string; logo: string; name: string; zh?: string; key?: strin
  * Colour rule: one accent (the brand red) over off-white surfaces. No pure black
  * and no pure-white page background.
  */
-const RADIUS = 12;
+const RADIUS = 16;
 const PAGE_BG = "#f6f7f9";
 const SURFACE = "#ffffff";
 const BORDER = "#e6e8eb";
 const INK = "#16181d";
 const INK_MUTED = "#5b6470";
-const ACCENT = "#cc0000"; // the brand red
+const ACCENT = "#cc0000";
 
 const TILE: React.CSSProperties = {
   display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start",
-  gap: 3, padding: "7px 6px", minHeight: 78, borderRadius: RADIUS, border: "1px solid " + BORDER,
-  background: SURFACE, boxShadow: "0 1px 2px rgba(22,24,29,0.06)", textDecoration: "none",
+  gap: 5, padding: "9px 7px", minHeight: 84, borderRadius: RADIUS, border: "1px solid " + BORDER,
+  background: SURFACE, boxShadow: "0 3px 10px rgba(35,29,23,0.07)", textDecoration: "none",
   color: INK, textAlign: "center", WebkitTapHighlightColor: "transparent",
 };
 
@@ -478,7 +478,7 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
             }
             setOpen(false);
           }}
-          style={{ width: "100%", margin: "8px 0", padding: "12px 0", border: 0, borderRadius: RADIUS, background: ACCENT, color: "#fff", fontSize: 15, fontWeight: 700, letterSpacing: 0.2, cursor: "pointer" }}
+          style={{ width: "100%", margin: "10px 0", padding: "12px 0", border: 0, borderRadius: RADIUS, background: ACCENT, color: "#fff", fontSize: 15, fontWeight: 700, letterSpacing: 0.2, cursor: "pointer" }}
         >
           {tr("seeLive", lang)}
         </button>

@@ -3,6 +3,7 @@ import { rewriteHtml, toLocal } from "./site-paths";
 import { toSimplified } from "../../../../lib/zh-simplified";
 import { liveCellFor } from "./snapshot-values";
 import { setZodiacImage } from "./zodiac";
+import { hasSpecialPrizeMarks, specialPrizeRanks } from "./special-prize-ranks";
 
 export interface CardCellAttrs {
   width?: string;
@@ -44,11 +45,11 @@ export interface LotteryCardData {
 
 export interface CardOverride {
   values?: Record<string, string>;
-  prizeSet?: { prize: string[]; special: string[]; cons: string[]; date?: string; drawNo?: string } | null;
+  prizeSet?: { prize: string[]; special: string[]; cons: string[]; date?: string; drawNo?: string; from?: string[] } | null;
 }
 
-function Cell(props: { cell: CardCell; override?: string; values?: Record<string, string>; zodiac?: string; frozen?: boolean; drawMoved?: boolean }) {
-  const { cell, override, values, zodiac, frozen, drawMoved } = props;
+function Cell(props: { cell: CardCell; override?: string; values?: Record<string, string>; zodiac?: string; frozen?: boolean; drawMoved?: boolean; prizeRank?: string }) {
+  const { cell, override, values, zodiac, frozen, drawMoved, prizeRank } = props;
   const style: CSSProperties | undefined = undefined;
   const attrs: Record<string, unknown> = {};
   const dataId = cell.attrs?.["data-id"] || "";
@@ -89,6 +90,7 @@ function Cell(props: { cell: CardCell; override?: string; values?: Record<string
   if (cell.attrs?.colspan) attrs.colSpan = Number(cell.attrs.colspan);
   if (cell.attrs?.rowspan) attrs.rowSpan = Number(cell.attrs.rowspan);
   if (cell.attrs?.["data-id"]) attrs["data-id"] = cell.attrs["data-id"];
+  if (prizeRank) attrs["data-prize-rank"] = prizeRank;
   const baseHtml = rewriteHtml(cell.html || "");
   let html = /\bdata-id=["']zodiac["']/i.test(cell.html || "") && zodiac !== undefined
     ? setZodiacImage(baseHtml, zodiac)
@@ -140,6 +142,22 @@ export default function LotteryCard({ card, values, prizeSet }: { card: LotteryC
   const zodiac = values && Object.prototype.hasOwnProperty.call(values, "zodiac")
     ? values.zodiac
     : drawMoved ? "" : undefined;
+  const plainHtml = (html: string) => (html || "").replace(/<[^>]+>/g, "").trim();
+  const specialCells = card.tables[1]?.rows.flatMap((row) => row.cells.filter((cell) => /lottery-number/.test(cell.cls))) || [];
+  const specialValues = specialCells.map((cell, index) => {
+    const id = cell.attrs?.["data-id"] || "";
+    const value = values?.[id] ?? prizeSet?.special?.[index] ?? plainHtml(cell.html);
+    return String(value).match(/\d{4}/)?.[0] || String(value);
+  });
+  const prizeNumber = (value: string | undefined) => String(value || "").match(/\d{4}/)?.[0] || String(value || "");
+  const prizeValues = [
+    prizeNumber(values?.first_prize ?? prizeSet?.prize?.[0]),
+    prizeNumber(values?.second_prize ?? prizeSet?.prize?.[1]),
+    prizeNumber(values?.third_prize ?? prizeSet?.prize?.[2]),
+  ];
+  const specialRanks = hasSpecialPrizeMarks(card.cardCls || "")
+    ? specialPrizeRanks({ prize: prizeValues, special: specialValues, from: prizeSet?.from, flags: values })
+    : new Map<number, string>();
   const headerClass = ["row", "mx-0", "align-items-center", "justify-content-center", h.bgCls, "position-relative"]
     .filter(Boolean)
     .join(" ");
@@ -183,6 +201,7 @@ export default function LotteryCard({ card, values, prizeSet }: { card: LotteryC
                     {r.cells.map((c, ci) => {
                       const id = c.attrs?.["data-id"] || "";
                       let override = id ? values?.[id] : undefined;
+                      const prizeRank = ti === 1 && /lottery-number/.test(c.cls || "") ? specialRanks.get(nth) : undefined;
                       // The live data lists this cell but has no value for it yet.
                       // On a card whose date has moved, a number still baked in
                       // belongs to the previous draw, so show "----". Only cells
@@ -203,7 +222,7 @@ export default function LotteryCard({ card, values, prizeSet }: { card: LotteryC
                           else if (ti === 2) override = prizeSet.cons?.[n];
                         }
                       }
-                      return <Cell key={ci} cell={c} override={override} values={values} zodiac={zodiac} frozen={frozen} drawMoved={drawMoved} />;
+                      return <Cell key={ci} cell={c} override={prizeRank ? "----" : override} values={values} zodiac={zodiac} frozen={frozen} drawMoved={drawMoved} prizeRank={prizeRank} />;
                     })}
                   </tr>
                 ))}

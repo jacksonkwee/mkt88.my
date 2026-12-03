@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { gameBySlug } from "./GameDefs";
 import { markLiveValue, copyMayWrite } from "./snapshot-values";
 import { zodiacImage } from "./zodiac";
+import { markSpecialPrizeCells, SPECIAL_PRIZE_MARK_CLASSES } from "./special-prize-ranks";
 import { jackpotLetterOf, nextJackpotLetter } from "../../../../lib/jackpot-letter.mjs";
 
 /**
@@ -498,6 +499,7 @@ function applySet(card: Element, s: PrizeSet, live = false, copyDate = "") {
   // Write the whole draw in one pass. The old reveal (90ms per cell) made a
   // full HariHari card take over two seconds to fill in, number by number.
   for (const c of pending) setText(c.el, c.v, live);
+  markSpecialPrizeCells(card, undefined, s.from);
   flash(card);
 }
 
@@ -1162,6 +1164,7 @@ function applyCardMap(
       // A cell can still hold a stale repeat, or a marker like Sports Toto's
       // "****"; see cleanGrid().
       if (MIRROR_ONLY_CLASSES.includes(cls)) cleanGrid(card);
+      markSpecialPrizeCells(card, vals);
     }
   }
 }
@@ -1246,6 +1249,15 @@ function publishServerSnapshot(next: {
   if (JSON.stringify(prev.cards || {}) === JSON.stringify(cards)) return;
   holder.__MKT_SNAP__ = { ...prev, ...incoming };
   window.dispatchEvent(new Event("mkt-snap"));
+}
+
+function markPageSpecialPrizeRanks(): void {
+  const snap = (window as unknown as { __MKT_SNAP__?: { cards?: Record<string, Record<string, string>> } }).__MKT_SNAP__;
+  for (const cls of SPECIAL_PRIZE_MARK_CLASSES) {
+    for (const card of Array.from(document.querySelectorAll(".card.outer-box." + cls + ":not(.mkt-past)"))) {
+      markSpecialPrizeCells(card, snap?.cards?.[cls]);
+    }
+  }
 }
 
 /** The full-game fast lane. It must never wait for the two headline feeds. */
@@ -1454,7 +1466,11 @@ export default function LiveResults() {
       // that has just been published (Singapore used to sit a minute behind).
       if (Date.now() - lastFast < (anyLiveCard() ? 1000 : 2500)) return;
       fastBusy = true;
-      try { await syncFromServerFast(); lastFast = Date.now(); }
+      try {
+        await syncFromServerFast();
+        markPageSpecialPrizeRanks();
+        lastFast = Date.now();
+      }
       catch { /* picked up on the next tick */ }
       finally { fastBusy = false; }
     };
@@ -1466,6 +1482,7 @@ export default function LiveResults() {
       headlineBusy = true;
       try {
         await syncHeadlinesFast();
+        markPageSpecialPrizeRanks();
         lastHeadline = Date.now();
       } catch { /* picked up on the next tick */ }
       finally { headlineBusy = false; }
@@ -1493,6 +1510,7 @@ export default function LiveResults() {
         ]);
         if (wantFull) lastFull = Date.now();
         firstCycle = false;
+        markPageSpecialPrizeRanks();
         if (alive) collectSnapshot();
       } finally {
         busy = false;
@@ -1501,6 +1519,7 @@ export default function LiveResults() {
       timer = window.setTimeout(tick, nextInterval());
     };
     timer = window.setTimeout(tick, 0);
+    markPageSpecialPrizeRanks();
     const onVis = () => {
       if (document.visibilityState === "visible" && alive) {
         tick();

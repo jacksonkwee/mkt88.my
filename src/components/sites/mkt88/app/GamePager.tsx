@@ -11,6 +11,7 @@ import { GAME_PAGER_ORDER, gamePagerIndex } from "./game-order";
 import { useDrawOrder } from "./use-draw-order";
 import { overridesFor, useSnap, type Snap } from "./use-live-snapshot";
 import { copyMayWrite, rememberCardDom, restoreLiveStamps } from "./snapshot-values";
+import { markSpecialPrizeCells, SPECIAL_PRIZE_MARK_CLASSES } from "./special-prize-ranks";
 import { splitSixCard } from "./six-split";
 import GamePastFilter from "./GamePastFilter";
 
@@ -205,6 +206,25 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     };
     writeSix("table-14-2026-09-06-6d", snap.gd6, snap.gdjp7, snap.cards?.["table-13"]?.date);
     writeSix("table-18-2026-09-06-6d", snap.nine6, snap.nineJp, snap.cards?.["table-17"]?.date);
+    let rankFrame = 0;
+    const markRanks = () => {
+      if (rankFrame) cancelAnimationFrame(rankFrame);
+      rankFrame = requestAnimationFrame(() => {
+        rankFrame = 0;
+        for (const cls of SPECIAL_PRIZE_MARK_CLASSES) {
+          for (const card of Array.from(root.querySelectorAll(".card.outer-box." + cls + ":not(.mkt-past)"))) {
+            markSpecialPrizeCells(card, snap.cards?.[cls]);
+          }
+        }
+      });
+    };
+    markRanks();
+    const rankObserver = new MutationObserver(markRanks);
+    rankObserver.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-prize-rank"] });
+    return () => {
+      rankObserver.disconnect();
+      if (rankFrame) cancelAnimationFrame(rankFrame);
+    };
   }, [snap, pages, ready]);
   const start = useRef<{ x: number; y: number } | null>(null);
   const lastIdx = useRef(-1);
