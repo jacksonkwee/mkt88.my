@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { isCapacitorApp } from "../lib/is-capacitor-app";
 import { navigateInApp } from "../lib/app-navigation";
 import { useLang, tr } from "../lib/i18n";
-import MonthlyBrowsingTime from "./MonthlyBrowsingTime";
 
 const RED = "#cc0000";
 const LOGO = "/sites/mkt88/app/logo-mkt88.webp?v=4";
@@ -62,7 +61,6 @@ export default function AppTopBar({ titleKey }: { titleKey: string }) {
       <div className="mkt-app-topbar" style={{ position: "relative", background: RED, color: "#fff", display: "flex", alignItems: "center", padding: "10px 8px", minHeight: 48, boxShadow: "0 2px 6px rgba(0,0,0,0.25)" }}>
         <div style={{ position: "absolute", left: 0, right: 0, padding: "0 118px", textAlign: "center", fontWeight: 700, fontSize: 17, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", pointerEvents: "none" }}>{tr(titleKey, lang)}</div>
         <div style={{ position: "relative", zIndex: 1, display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" }}>
-          <MonthlyBrowsingTime tone="red" />
           <a data-mkt-home href="/" onClick={goHome} style={{ color: "#fff", fontSize: 12, textDecoration: "none", padding: "6px 8px" }}>{tr("home", lang)}</a>
         </div>
       </div>

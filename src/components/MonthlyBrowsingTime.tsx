@@ -135,7 +135,7 @@ function currentElapsed(): number {
   return usage?.elapsedMs || 0;
 }
 
-export default function MonthlyBrowsingTime({ tone = "light" }: { tone?: "light" | "red" }) {
+export default function MonthlyBrowsingTime() {
   const [installed, setInstalled] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [lang] = useLang();
@@ -158,33 +158,34 @@ export default function MonthlyBrowsingTime({ tone = "light" }: { tone?: "light"
     lang === "zh" ? "本月浏览时间" :
     lang === "ms" ? "Masa melayari bulan ini" :
     "Browsing time this month";
-  const red = tone === "red";
-
   return (
     <div
       role="status"
       aria-label={`${label}: ${hours}h ${minutes}m`}
       title={label}
       style={{
-        display: "inline-flex",
+        width: "100%",
+        height: "100%",
+        minHeight: 84,
+        display: "flex",
+        flexDirection: "column",
         alignItems: "center",
-        height: 28,
-        padding: "0 9px",
-        borderRadius: 999,
-        border: "1px solid " + (red ? "rgba(255,255,255,0.55)" : "var(--j-border-soft, #dedede)"),
-        background: red ? "rgba(255,255,255,0.15)" : "#fff",
-        color: red ? "#fff" : "var(--brand, #cc0000)",
-        fontSize: 12,
-        fontWeight: 800,
+        justifyContent: "center",
+        padding: "8px 6px",
+        borderRadius: 16,
+        border: "1px solid var(--j-border-soft, #dedede)",
+        background: "#fff",
+        color: "var(--brand, #cc0000)",
+        fontSize: 14,
+        fontWeight: 900,
         lineHeight: 1,
         fontVariantNumeric: "tabular-nums",
-        whiteSpace: "nowrap",
         pointerEvents: "none",
-        flex: "0 0 auto",
       }}
     >
-      <span aria-hidden="true" style={{ marginRight: 4, fontSize: 13 }}>◷</span>
-      {String(hours).padStart(2, "0")}h {String(minutes).padStart(2, "0")}m
+      <span aria-hidden="true" style={{ fontSize: 13, marginBottom: 5 }}>◷</span>
+      <span>{String(hours).padStart(2, "0")}<small style={{ fontSize: 9, marginLeft: 2 }}>H</small></span>
+      <span style={{ marginTop: 4 }}>{String(minutes).padStart(2, "0")}<small style={{ fontSize: 9, marginLeft: 2 }}>M</small></span>
     </div>
   );
 }
