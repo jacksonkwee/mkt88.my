@@ -347,9 +347,9 @@ export function overridesFor(snap: Snap, cardId: string, tableCls: string): { va
 
   if (cleanCardId.startsWith("table-16")) {
     const set = snap.perdana ? snap.perdana[t] : null;
-    // Keep the jackpot rows (they belong to the card, not to one draw) while the
-    // awaited draw's board is still blank.
-    if (set && awaitingToday(t, set.date)) return { values: { ...values, date: myClock().label }, prizeSet: blankSet() };
+    // A new session clears the whole card, including the previous draw's
+    // jackpot rows. A pool shown under today's date reads as today's result.
+    if (set && awaitingToday(t, set.date)) return { values: { date: myClock().label }, prizeSet: blankSet() };
     if (set) { values.date = clean(set.date) || values.date; values.draw_no = clean(set.drawNo) || values.draw_no; return { values, prizeSet: set }; }
   }
   if (cleanCardId.startsWith("table-15")) {

@@ -11,6 +11,7 @@ import { jackpotCardFields } from "./jackpot-feed";
 import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
 import { sgBoardHasAnyNumber, sgHeadlineCard } from "./sg-headline.mjs";
+import { drawHasMoved, resetInheritedDrawFields } from "./draw-reset.mjs";
 import { fetchTextLimited } from "./safe-fetch.mjs";
 /**
  * Server-side live snapshot: keeps a warm copy of every result card and of the
@@ -612,17 +613,15 @@ function drawNotOlder(valsDate: string | undefined, baseDate: string | undefined
  * the card on.
  */
 function mergeCardPayload(base: Record<string, string>, vals: Record<string, string>): Record<string, string> {
-  const baseDay = drawDay(base.date);
-  const valsDay = drawDay(vals.date);
-  const drawChanged = !!valsDay && (!baseDay || valsDay > baseDay);
-  const merged: Record<string, string> = { ...base };
+  const drawChanged = drawHasMoved(base, vals);
+  const merged: Record<string, string> = drawChanged ? { ...vals } : { ...base };
   for (const [k, v] of Object.entries(vals)) {
     if (v === undefined || v === null) continue;
     const cur = merged[k];
     if (!drawChanged && /^----+$/.test(String(v)) && cur && !/^----+$/.test(cur)) continue;
     merged[k] = v;
   }
-  return merged;
+  return resetInheritedDrawFields(base, merged);
 }
 
 /**
@@ -2852,8 +2851,57 @@ export async function buildSnapshot(): Promise<Snapshot> {
   const isDash = (v?: string) => !v || /^----+$/.test(String(v).trim());
   /** Same draw: keep every number we have already shown, add the new ones. */
   const addNew = (before: Record<string, string>, now: Record<string, string>): Record<string, string> => {
+    if (drawHasMoved(before, now)) return resetInheritedDrawFields(before, { ...now });
     const out: Record<string, string> = { ...before, ...now };
     for (const k of Object.keys(before)) if (isDash(now[k]) && !isDash(before[k])) out[k] = before[k];
+    return out;
+  };
+  const resetPrizeSet = (before: PrizeSet, after: PrizeSet): PrizeSet => {
+    if (!drawHasMoved(before, after)) return after;
+    const resetArray = (oldValues?: string[], nextValues?: string[]): string[] => {
+      const count = Math.max(oldValues?.length || 0, nextValues?.length || 0);
+      return Array.from({ length: count }, (_, i) => {
+        const oldValue = String(oldValues?.[i] || "").trim();
+        const nextValue = String(nextValues?.[i] || "").trim();
+        if (!oldValue || isDash(oldValue)) return nextValue || "----";
+        if (!nextValue || isDash(nextValue) || nextValue === oldValue) return "----";
+        return nextValue;
+      });
+    };
+    const out: PrizeSet = {
+      ...after,
+      prize: resetArray(before.prize, after.prize),
+      special: resetArray(before.special, after.special),
+      cons: resetArray(before.cons, after.cons),
+    };
+    const beforeDay = drawDay(before.date), afterDay = drawDay(after.date);
+    if (beforeDay && afterDay && afterDay > beforeDay && before.drawNo && before.drawNo === after.drawNo) {
+      out.drawNo = "----";
+    }
+    return out;
+  };
+  const resetSix = (before: SixEntry, after: SixEntry): SixEntry => {
+    if (!before || !after) return after;
+    const out: SixEntry = { ...after, subs: { ...after.subs } };
+    if (before.main && (!after.main || isDash(after.main) || after.main === before.main)) out.main = "----";
+    for (const key of new Set([...Object.keys(before.subs || {}), ...Object.keys(after.subs || {})])) {
+      const oldValue = String(before.subs?.[key] || "").trim();
+      const nextValue = String(after.subs?.[key] || "").trim();
+      if (oldValue && !isDash(oldValue) && (!nextValue || isDash(nextValue) || nextValue === oldValue)) {
+        out.subs[key] = "----";
+      }
+    }
+    return out;
+  };
+  const resetInheritedMap = (before: Record<string, string>, after: Record<string, string>): Record<string, string> => {
+    const out = { ...after };
+    for (const [key, value] of Object.entries(before)) {
+      const oldValue = String(value || "").trim();
+      const nextValue = String(after[key] || "").trim();
+      if (oldValue && !isDash(oldValue) && (!nextValue || isDash(nextValue) || nextValue === oldValue)) {
+        out[key] = "----";
+      }
+    }
     return out;
   };
   /*
@@ -3020,25 +3068,18 @@ export async function buildSnapshot(): Promise<Snapshot> {
   const MIRROR_BACKED = ["table-8", "table-9", "table-10", "table-12", "table-13"];
   const MIRROR_ONLY = ["table-13"];
   /*
-   * A mirror card must not wear a new date while it is still showing the old
-   * draw's numbers.
+   * When a mirror turns the date over, clear the old board immediately.
    *
-   * The mirror turns the date cell over as soon as a draw is announced and
-   * republishes the numbers a few minutes later, so for those minutes the card
-   * read "10-10-2026" across every number drawn on 07-10 (reported 10 Oct 2026
-   * for Sports Toto 5D/6D and Magnum Life). A new date is only accepted once at
-   * least one of the card's numbers has actually changed from the copy already
-   * on screen; until then the card stays on the last draw we can vouch for,
-   * which is the rule Singapore has used since 3 Oct.
+   * Keeping the previous draw's date until its first number was published
+   * contradicted the live presentation: the operator had already opened the new
+   * draw. Values that changed belong to the new draw; values inherited from the
+   * old one are cleared until their replacements arrive.
    */
   for (const cls of MIRROR_BACKED) {
     const c = cards[cls] as Record<string, string> | undefined;
     const prev = cache?.cards?.[cls] as Record<string, string> | undefined;
     if (!c || !prev) continue;
-    if (!c.date || !prev.date || c.date === prev.date) continue;
-    const numbersMoved = Object.keys(c).some((k) =>
-      k !== "date" && k !== "draw_no" && !!c[k] && c[k] !== prev[k] && !/^----+$/.test(String(c[k])));
-    if (!numbersMoved) cards[cls] = { ...prev };
+    if (drawHasMoved(prev, c)) cards[cls] = resetInheritedDrawFields(prev, c);
   }
   for (const cls of MIRROR_ONLY) {
     const c = cards[cls] as Record<string, string> | undefined;
@@ -3570,6 +3611,43 @@ export async function buildSnapshot(): Promise<Snapshot> {
           const cell = "special-" + i;
           if ((c[cell] || "").trim() === won) { c[cell] = "----"; break; }
         }
+      }
+    }
+  }
+
+  /*
+   * Final draw-rollover guard for every live card.
+   *
+   * All writers above may have contributed fields. Once the date or draw number
+   * moves, any field still equal to the previous draw (or absent from the new
+   * payload) is the old result and must not survive under the new heading.
+   * This covers 4D, 3D, 5D/6D, jackpot and Lotto fields without maintaining a
+   * second per-game list.
+   */
+  if (cache?.cards) {
+    for (const [cls, vals] of Object.entries(cards)) {
+      const before = cache.cards[cls];
+      if (before && drawHasMoved(before, vals)) cards[cls] = resetInheritedDrawFields(before, vals);
+    }
+  }
+
+  /*
+   * Perdana and HariHari keep their 4D rows in prize sets rather than card
+   * values. Apply the same roll-over rule there, including their 6D and jackpot
+   * blocks, so the new date never appears above the previous draw's numbers.
+   */
+  if (cache) {
+    for (const t of ["15:30", "19:30"]) {
+      const pBefore = cache.perdana?.[t], pNow = perdana[t];
+      if (pBefore && pNow && drawHasMoved(pBefore, pNow)) perdana[t] = resetPrizeSet(pBefore, pNow);
+      const hBefore = cache.hari?.[t], hNow = hari[t];
+      if (hBefore?.set && hNow?.set && drawHasMoved(hBefore.set, hNow.set)) {
+        hari[t] = {
+          ...hNow,
+          set: resetPrizeSet(hBefore.set, hNow.set),
+          six: hBefore.six && hNow.six ? resetSix(hBefore.six, hNow.six) : hNow.six,
+          jp: hBefore.jp && hNow.jp ? resetInheritedMap(hBefore.jp, hNow.jp) : hNow.jp,
+        };
       }
     }
   }

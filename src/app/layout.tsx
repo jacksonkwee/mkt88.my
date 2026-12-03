@@ -321,6 +321,14 @@ const BOOT_SCRIPT = `
         if(isOlderSet(nodes[i], vals)) continue;
         var __dEl = nodes[i].querySelector('[data-id="date"]');
         var __cardDate = __dEl ? (__dEl.textContent || "").trim() : "";
+        var __rnEl = nodes[i].querySelector('[data-id="draw_no"]');
+        var __cardNo = __rnEl ? (__rnEl.textContent || "").trim() : "";
+        var __nextDay = dayOf(vals.date), __cardDay = dayOf(__cardDate);
+        var __nextNo = vals.draw_no && !dot(vals.draw_no) ? String(vals.draw_no).trim() : "";
+        var __cardNoText = __cardNo && !dot(__cardNo) ? __cardNo : "";
+        var __newDraw = (!!__nextDay && !!__cardDay && __nextDay > __cardDay)
+          || (!!__nextNo && !!__cardNoText && __nextNo !== __cardNoText);
+        if(__newDraw) clearResultCells(nodes[i]);
         Object.keys(vals).forEach(function(id){
           var v = vals[id];
           if(v === undefined || v === null || v === "" || v === "-") return;
@@ -355,6 +363,18 @@ const BOOT_SCRIPT = `
     }
   }
   function dot(v){ return !v || v.indexOf("----") === 0; }
+  function clearResultCells(card){
+    var cells = card.querySelectorAll("td.lottery-prize-number, td.lottery-number, [data-id^='six_'], [data-id*='jackpot']");
+    for(var i=0; i<cells.length; i++){
+      var cur = (cells[i].textContent || "").trim();
+      if(!cur || cur === "+") continue;
+      cells[i].textContent = "----";
+      cells[i].classList.remove("live-pending");
+      cells[i].removeAttribute("data-letter");
+      cells[i].removeAttribute("data-prize-rank");
+      cells[i].removeAttribute("data-jp-stale");
+    }
+  }
   // 6D 2nd-5th rows read as "<first half> or <second half>".
   function sixText(card, subs){
     if(!card || !subs) return;
@@ -388,7 +408,9 @@ const BOOT_SCRIPT = `
     var dateEl = card.querySelector('[data-id="date"]');
     var curDate = dateEl ? (dateEl.textContent || "").trim() : "";
     if(isOlderSet(card, set)) return;   // stale source: keep the newer draw on screen
-    var newDraw = !!set.date && set.date !== curDate;
+    var newDraw = (!!set.date && set.date !== curDate)
+      || (!!set.drawNo && !!curDrawNo && set.drawNo !== curDrawNo);
+    if(newDraw) clearResultCells(card);
     function put(el, v){
       if(!el || v === undefined || v === null) return;
       if(dot(v) && !newDraw) return;          // an older draw never blanks a value
@@ -435,6 +457,10 @@ const BOOT_SCRIPT = `
         if(h.six){
           var sixCards = document.querySelectorAll('[id="' + hid + '-6d"]');
           for(var s2=0;s2<sixCards.length;s2++){
+            var sixCardDate = sixCards[s2].querySelector('[data-id="date"]');
+            var sixNextDay = dayOf(h.set && h.set.date);
+            var sixCurrentDay = dayOf(sixCardDate ? sixCardDate.textContent : "");
+            if(sixNextDay && sixCurrentDay && sixNextDay > sixCurrentDay) clearResultCells(sixCards[s2]);
             txt(sixCards[s2].querySelector('[data-id="six_main"]'), h.six.main);
             Object.keys(h.six.subs || {}).forEach(function(key){ txt(sixCards[s2].querySelector('[data-id="' + key + '"]'), h.six.subs[key]); });
             sixText(sixCards[s2], h.six.subs);
@@ -452,6 +478,11 @@ const BOOT_SCRIPT = `
       if(s6){
         var sCards = document.querySelectorAll('[id="' + baseId + '"]');
         for(var sc=0; sc<sCards.length; sc++){
+          var sixDateEl = sCards[sc].querySelector('[data-id="date"]');
+          var sixNext = dayOf(s6.date);
+          var sixCurrent = dayOf(sixDateEl ? sixDateEl.textContent : "");
+          if(sixNext && sixCurrent && sixNext > sixCurrent) clearResultCells(sCards[sc]);
+          if(s6.date) txt(sixDateEl, s6.date);
           txt(sCards[sc].querySelector('[data-id="six_main"]'), s6.main);
           sixText(sCards[sc], s6.subs);
         }
@@ -459,7 +490,14 @@ const BOOT_SCRIPT = `
       var jpObj = j[jpKey];
       if(jpObj){
         var jCards = document.querySelectorAll('[id="' + baseId + '-jp"]');
-        for(var jc=0; jc<jCards.length; jc++){ Object.keys(jpObj).forEach(function(k){ txt(jCards[jc].querySelector('[data-id="' + k + '"]'), jpObj[k]); }); }
+        for(var jc=0; jc<jCards.length; jc++){
+          var jpDateEl = jCards[jc].querySelector('[data-id="date"]');
+          var jpNext = dayOf(s6 && s6.date);
+          var jpCurrent = dayOf(jpDateEl ? jpDateEl.textContent : "");
+          if(jpNext && jpCurrent && jpNext > jpCurrent) clearResultCells(jCards[jc]);
+          if(s6 && s6.date) txt(jpDateEl, s6.date);
+          Object.keys(jpObj).forEach(function(k){ txt(jCards[jc].querySelector('[data-id="' + k + '"]'), jpObj[k]); });
+        }
       }
     }
   }
