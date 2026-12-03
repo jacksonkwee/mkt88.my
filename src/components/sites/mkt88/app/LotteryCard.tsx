@@ -162,7 +162,7 @@ export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card
     .filter(Boolean)
     .join(" ");
   const displayName = toSimplified(h.name);
-  const magnumTitle = /^Magnum 4D\s+(.+)$/i.exec(displayName || "");
+  const magnumTitle = /^Magnum 4D\b/i.test(displayName || "");
   return (
     <div className={card.cardCls} id={card.id}>
       <div className="card-body p-2">
@@ -182,14 +182,8 @@ export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card
           <div
             className={"lottery-name" + (hideLogo ? " no-logo" : "") + (magnumTitle ? " mkt-magnum-title" : "")}
             style={(displayName || "").length > 15 ? { fontSize: 15 } : undefined}
-            aria-label={magnumTitle ? displayName : undefined}
           >
-            {magnumTitle ? (
-              <>
-                <span className="mkt-title-primary" aria-hidden="true">Magnum 4D</span>
-                <span className="mkt-title-secondary" aria-hidden="true">{magnumTitle[1]}</span>
-              </>
-            ) : displayName}
+            {displayName}
           </div>
         </div>
         <div className="row mx-0 justify-content-between">

@@ -1543,31 +1543,16 @@ header.sticky-top .navbar > .container > a > .d-flex {
 .card.outer-box .lottery-name.no-logo {
   margin-left: 0;
 }
+.card.outer-box > .card-body > .row.magnum-bg {
+  background: #dfb500 !important;
+  box-shadow: inset 0 0 0 1px #c89a00, inset 0 3px 8px rgba(104, 73, 0, 0.16);
+}
 .card.outer-box .lottery-name.mkt-magnum-title {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid #d8aa00;
-  background: #ffe600;
-  box-shadow: 0 2px 0 #d8aa00, 0 5px 12px rgba(86, 62, 0, 0.18);
-  line-height: 1;
-}
-.card.outer-box .mkt-magnum-title .mkt-title-primary {
-  padding: 7px 10px 6px;
-  background: #fff32b;
-  font-size: 16px;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-}
-.card.outer-box .mkt-magnum-title .mkt-title-secondary {
-  padding: 5px 10px 6px;
-  border-top: 1px solid rgba(110, 78, 0, 0.24);
-  background: #f4c900;
-  font-size: 14px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
+  border: 2px solid #bd9000;
+  background: #fff200;
+  box-shadow: 0 3px 0 #c99a00, 0 7px 12px rgba(86, 62, 0, 0.2), inset 0 1px 0 #fffbe0;
+  color: #241b00 !important;
+  line-height: 1.15;
 }
 .mkt-hide-card-logos .card.outer-box .lottery-logo {
   display: none !important;
