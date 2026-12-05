@@ -98,6 +98,35 @@ function embeddedSixValues(snap: Snap, id: string): Record<string, string> {
 // without pulling this pager (and the card data) into its bundle.
 export { GAME_PAGER_ORDER, gamePagerIndex };
 
+/** Put a game's 1st Prize row below the sticky header instead of at page top. */
+function scrollToFirstPrize(track: HTMLDivElement, index: number, behavior: ScrollBehavior) {
+  const slide = track.children[index] as HTMLElement | undefined;
+  if (!slide) return;
+  const first = Array.from(slide.querySelectorAll("td.lottery-prize-title"))
+    .find((cell) => /^1st(?:\s+Prize)?/i.test((cell.textContent || "").trim()));
+  const row = first?.closest("tr");
+  if (!row) return;
+  const stickyBottom = [
+    ...document.querySelectorAll("header.sticky-top, .header-btn-group"),
+  ].reduce((bottom, element) => {
+    const style = window.getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return (style.position === "sticky" || style.position === "fixed") && rect.bottom > 0
+      ? Math.max(bottom, rect.bottom)
+      : bottom;
+  }, 0);
+  const rowTop = row.getBoundingClientRect().top;
+  // The sticky header's height settles after hydration; 34px keeps the first
+  // row fully clear even when the game strip expands or a browser bar is shown.
+  const target = Math.max(0, window.scrollY + rowTop - stickyBottom - 34);
+  if (Math.abs(window.scrollY - target) <= 2) return;
+  try {
+    window.scrollTo({ top: target, behavior });
+  } catch {
+    window.scrollTo(0, target);
+  }
+}
+
 export default function GamePager({ initialIndex = 0, name, snap: serverSnap, showPast, hideLogos }: {
   initialIndex?: number;
   name?: string;
@@ -144,6 +173,23 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     if (!root) return;
     for (const card of Array.from(root.querySelectorAll(".card.outer-box"))) restoreLiveStamps(card);
   }, [activeIndex, ready]);
+
+  // Opening or switching to a game is about its current result. Past results
+  // remain below, but the header block no longer pushes 1st Prize off-screen.
+  useEffect(() => {
+    const root = track.current;
+    if (!name || !ready || !root) return;
+    let alive = true;
+    const timers = [120, 500].map((ms) =>
+      window.setTimeout(() => {
+        if (alive) scrollToFirstPrize(root, idx, "auto");
+      }, ms)
+    );
+    return () => {
+      alive = false;
+      for (const timer of timers) window.clearTimeout(timer);
+    };
+  }, [idx, name, ready]);
 
   // Raw-HTML slides (Sabah 88 / Sandakan / Cash Sweep) are re-inserted by React
   // during hydration, so write the snapshot values into them here as well.
@@ -241,14 +287,11 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
       activeIndexRef.current = idx;
       setActiveIndex(idx);
     }
-    // Swiping to the next game jumps the page back to the top, so the game
-    // title and its past-result filter are visible without scrolling up.
+    // Swiping to the next game anchors its current result at 1st Prize.
     if (idx !== lastIdx.current) {
       const first = lastIdx.current < 0;
       lastIdx.current = idx;
-      if (!first) {
-        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { window.scrollTo(0, 0); }
-      }
+      scrollToFirstPrize(el, idx, first ? "auto" : "smooth");
     }
     window.dispatchEvent(new CustomEvent("mktpager", { detail: { index: idx } }));
   };
