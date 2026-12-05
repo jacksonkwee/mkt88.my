@@ -28,11 +28,11 @@ export default async function Page() {
         <div className="container flex-shrink-0">
           <div className="row">
             <div className="col-sm-12">
+              <SnapshotPage html={colHtml} hideLogos />
               <GamePastFilter slug="sg" name="Singapore 4D" kind="my" />
             </div>
           </div>
         </div>
-        <SnapshotPage html={colHtml} hideLogos />
       </div>
       <SeoText
         heading="Singapore Pools 4D Results 新加坡4D开彩结果"

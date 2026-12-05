@@ -107,10 +107,10 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
         <main className="container flex-shrink-0">
           <div className="row">
             <div className="col-12">
+              <GameColumns ids={def.cardIds} snap={snapProp} hideLogos />
               <GamePastFilter slug={game} name={def.name} kind={isKh ? "kh" : "my"} />
             </div>
           </div>
-          <GameColumns ids={def.cardIds} snap={snapProp} hideLogos />
         </main>
       </div>
       {relatedList.length ? (
