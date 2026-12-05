@@ -69,11 +69,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
         <main className="container flex-shrink-0">
           <div className="row">
             <div className="col-sm-12">
+              {/* The first thing a reader sees is the current result; past
+                  draws stay available below it. */}
+              <GameColumns ids={EAST_ROWS} snap={snapProp} hideLogos />
               <GamePastFilter slug={slug} name={OP_LABEL[slug]} kind="my" />
             </div>
           </div>
-          {/* The three cards sit side by side, like the 4D Result page. */}
-          <GameColumns ids={EAST_ROWS} snap={snapProp} hideLogos />
         </main>
       </div>
       <EastFilter />

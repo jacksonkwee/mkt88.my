@@ -57,10 +57,10 @@ export default async function EastPage({ params }: { params: Promise<{ op: strin
         <main className="container flex-shrink-0">
           <div className="row">
             <div className="col-12">
+              <GameColumns ids={EAST_CARD_IDS[o.pager]} snap={snapProp} wide hideLogos />
               <GamePastFilter slug={o.pager} name={o.name} kind="my" />
             </div>
           </div>
-          <GameColumns ids={EAST_CARD_IDS[o.pager]} snap={snapProp} wide hideLogos />
         </main>
       </div>
       <Footer />
