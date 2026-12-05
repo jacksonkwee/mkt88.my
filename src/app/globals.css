@@ -1636,6 +1636,16 @@ body.mkt-in-app .mkt-past-filter-title {
   .card.outer-box td.lottery-number {
     font-size: 17px !important;
   }
+  /*
+   * Game pages open at 1st Prize. The compact rows keep the complete board
+   * through Consolation visible on common 360x640 and 375x667 phones.
+   */
+  .mkt-pager-track .card.outer-box td {
+    padding: 5px 4px;
+  }
+  .mkt-pager-track .card.outer-box table:has(td.lottery-number) > tbody > tr:first-child > td {
+    padding: 6px 3px 5px;
+  }
   .card.outer-box table:nth-of-type(2) td.lottery-number[data-prize-rank]::before {
     font-size: 14px;
   }
