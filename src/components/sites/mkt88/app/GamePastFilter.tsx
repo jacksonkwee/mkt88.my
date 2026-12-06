@@ -65,13 +65,44 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
   useEffect(() => { setInApp(document.body.classList.contains("mkt-in-app")); }, []);
 
   useEffect(() => {
-    const onScroll = () => {
-      if (window.scrollY <= 12) return;
-      setHasUserScrolled(true);
-      window.removeEventListener("scroll", onScroll);
+    let startX = 0;
+    let startY = 0;
+    let done = false;
+    const cleanup = () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("keydown", onKeyDown);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const markScrolled = () => {
+      if (done) return;
+      done = true;
+      setHasUserScrolled(true);
+      cleanup();
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (event.deltaY > 0 && event.deltaY > Math.abs(event.deltaX)) markScrolled();
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      startX = touch.clientX;
+      startY = touch.clientY;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      const dy = startY - touch.clientY;
+      if (dy > 12 && dy > Math.abs(startX - touch.clientX)) markScrolled();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (["ArrowDown", "PageDown", "End", " "].includes(event.key)) markScrolled();
+    };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("keydown", onKeyDown);
+    return cleanup;
   }, []);
 
   // Only this game's area switches: its latest cards hide while a date is shown.
