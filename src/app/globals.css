@@ -496,6 +496,51 @@ td[data-id$="pool"], td[data-id$="grand"], td[data-id$="super"], td[data-id$="mi
  * ------------------------------------------------------------------ */
 .mkt-past-scope.mkt-past-on .card.outer-box:not(.mkt-past) { display: none !important; }
 
+/*
+ * Archived result HTML starts with a Bootstrap .row. Inside the swipe slide
+ * that row's negative gutters made the card 18px wider than the phone and
+ * clipped its right-hand column. Constrain only the past-result wrapper; the
+ * live card layout keeps its existing gutters.
+ */
+.mkt-past-result {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.mkt-past-result .row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.mkt-past-result .row > [class*="col-"] {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+.mkt-past-result .card.outer-box.mkt-past {
+  width: 100% !important;
+  max-width: 100%;
+}
+.mkt-past-status {
+  margin: 6px 0 -2px;
+  padding: 0 8px;
+  color: #0a6b2d;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 7px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+.mkt-past-status a {
+  white-space: nowrap;
+}
+@media (max-width: 430px) {
+  .mkt-past-status .mkt-past-status-sep {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Installed Android app: shorter top menu.                            *
  * "Results by Regions" is dropped; Favourite Number 收藏号码,          *
