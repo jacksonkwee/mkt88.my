@@ -306,28 +306,30 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
       </div>
 
       {date ? (
-        <div className="text-center" style={{ margin: "6px 0 -2px", fontSize: 13, color: "#0a6b2d" }}>
-          Showing past result for <strong>{pretty(date)}</strong>
-          {" · "}
+        <div className="mkt-past-status">
+          <span>Showing past result for <strong>{pretty(date)}</strong></span>
+          <span className="mkt-past-status-sep" aria-hidden="true">·</span>
           <a href="#" onClick={(e) => { e.preventDefault(); showLatest(); }} style={{ color: "#cc0000", fontWeight: 700 }}>
             Back to latest 返回最新
           </a>
         </div>
       ) : null}
 
-      {kind === "kh" ? (
-        date ? <CambodiaKhResults date={date} only={KH_GAME[slug]} /> : null
-      ) : (
-        <>
-          {loading ? <div className="alert alert-info mt-3 text-center">Loading past result…</div> : null}
-          {err ? <div className="alert alert-warning mt-3 text-center">{err}</div> : null}
-          {!loading && html !== null ? (
-            html.trim() === ""
-              ? <div className="alert alert-warning mt-3 text-center">No result for this date.</div>
-              : <div dangerouslySetInnerHTML={{ __html: html }} />
-          ) : null}
-        </>
-      )}
+      <div className="mkt-past-result">
+        {kind === "kh" ? (
+          date ? <CambodiaKhResults date={date} only={KH_GAME[slug]} /> : null
+        ) : (
+          <>
+            {loading ? <div className="alert alert-info mt-3 text-center">Loading past result…</div> : null}
+            {err ? <div className="alert alert-warning mt-3 text-center">{err}</div> : null}
+            {!loading && html !== null ? (
+              html.trim() === ""
+                ? <div className="alert alert-warning mt-3 text-center">No result for this date.</div>
+                : <div dangerouslySetInnerHTML={{ __html: html }} />
+            ) : null}
+          </>
+        )}
+      </div>
     </div>
   );
 }
