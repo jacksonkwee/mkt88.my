@@ -14,14 +14,6 @@ const KH_GAME: Record<string, "gd" | "nine" | "perdana" | "hari"> = {
   "lucky-harihari": "hari",
 };
 
-/**
- * Past results are per game, never shared. Picking a date only switches the
- * area this filter sits in ("mkt-past-scope") to that date's cards, so swiping
- * to another game still shows that game's normal latest result.
- */
-const SCOPE_CLASS = "mkt-past-scope";
-const ON_CLASS = "mkt-past-on";
-
 function pretty(iso: string): string {
   const [y, m, d] = iso.split("-");
   const dt = new Date(iso + "T12:00:00");
@@ -57,61 +49,8 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
   const [selectedMonth, setSelectedMonth] = useState("");
   const [inApp, setInApp] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
-  const [hasUserScrolled, setHasUserScrolled] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const autoLoadStarted = useRef(false);
-  const autoSelectLatest = useRef(false);
 
   useEffect(() => { setInApp(document.body.classList.contains("mkt-in-app")); }, []);
-
-  useEffect(() => {
-    let startX = 0;
-    let startY = 0;
-    let done = false;
-    const cleanup = () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-    const markScrolled = () => {
-      if (done) return;
-      done = true;
-      setHasUserScrolled(true);
-      cleanup();
-    };
-    const onWheel = (event: WheelEvent) => {
-      if (event.deltaY > 0 && event.deltaY > Math.abs(event.deltaX)) markScrolled();
-    };
-    const onTouchStart = (event: TouchEvent) => {
-      const touch = event.touches[0];
-      if (!touch) return;
-      startX = touch.clientX;
-      startY = touch.clientY;
-    };
-    const onTouchMove = (event: TouchEvent) => {
-      const touch = event.touches[0];
-      if (!touch) return;
-      const dy = startY - touch.clientY;
-      if (dy > 12 && dy > Math.abs(startX - touch.clientX)) markScrolled();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (["ArrowDown", "PageDown", "End", " "].includes(event.key)) markScrolled();
-    };
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    window.addEventListener("keydown", onKeyDown);
-    return cleanup;
-  }, []);
-
-  // Only this game's area switches: its latest cards hide while a date is shown.
-  useEffect(() => {
-    const scope = rootRef.current ? rootRef.current.closest("." + SCOPE_CLASS) : null;
-    if (!scope) return;
-    scope.classList.toggle(ON_CLASS, Boolean(date));
-    return () => { scope.classList.remove(ON_CLASS); };
-  }, [date]);
 
   useEffect(() => {
     if (!date) { setHtml(null); setErr(""); return; }
@@ -185,67 +124,6 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
     }
   };
 
-  /*
-   * Past results are the content below the live board, not a separate mode the
-   * reader has to discover. Once this section approaches the viewport, load its
-   * dates and show the most recent archived draw. Tapping the title still opens
-   * the year/month/date controls for older draws.
-   */
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || !hasUserScrolled || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting) || autoLoadStarted.current) return;
-      autoLoadStarted.current = true;
-      if (latest) {
-        setDate(latest);
-        setSelectedYear(latest.slice(0, 4));
-        setSelectedMonth(latest.slice(0, 7));
-      } else {
-        autoSelectLatest.current = true;
-        void loadDates();
-      }
-      observer.disconnect();
-    }, { rootMargin: "280px 0px" });
-    observer.observe(root);
-    return () => observer.disconnect();
-  }, [latest, slug, dates, hasUserScrolled]);
-
-  useEffect(() => {
-    if (!autoSelectLatest.current || !latest) return;
-    autoSelectLatest.current = false;
-    setDate(latest);
-    setSelectedYear(latest.slice(0, 4));
-    setSelectedMonth(latest.slice(0, 7));
-  }, [latest]);
-
-  // Selecting a date hides the latest board, which shortens the page. Bring the
-  // past-result section back under the sticky header instead of leaving the
-  // reader at a stale scroll position near the top.
-  useEffect(() => {
-    if (!date || loading) return;
-    const root = rootRef.current;
-    if (!root) return;
-    const frame = window.requestAnimationFrame(() => {
-      const stickyBottom = [
-        ...document.querySelectorAll("header.sticky-top, .header-btn-group"),
-      ].reduce((bottom, element) => {
-        const style = window.getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
-        return (style.position === "sticky" || style.position === "fixed") && rect.bottom > 0
-          ? Math.max(bottom, rect.bottom)
-          : bottom;
-      }, 0);
-      const top = Math.max(0, window.scrollY + root.getBoundingClientRect().top - stickyBottom - 8);
-      try {
-        window.scrollTo({ top, behavior: "smooth" });
-      } catch {
-        window.scrollTo(0, top);
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [date, html, kind, loading]);
-
   const toggleDateList = () => {
     setAppOpen((open) => {
       if (!open) void loadDates();
@@ -254,7 +132,7 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
   };
 
   return (
-    <div ref={rootRef} style={{ margin: "2px 0 2px" }}>
+    <div style={{ margin: "2px 0 2px" }}>
       <div className={"mkt-past-filter-bar" + (inApp && appOpen ? " mkt-past-filter-open" : "")}
         style={{
           border: "1px solid var(--j-border)", borderRadius: 10, background: "#fff",
