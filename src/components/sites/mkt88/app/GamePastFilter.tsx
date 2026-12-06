@@ -58,6 +58,8 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
   const [inApp, setInApp] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const autoLoadStarted = useRef(false);
+  const autoSelectLatest = useRef(false);
 
   useEffect(() => { setInApp(document.body.classList.contains("mkt-in-app")); }, []);
 
@@ -140,6 +142,67 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
       setDatesLoading(false);
     }
   };
+
+  /*
+   * Past results are the content below the live board, not a separate mode the
+   * reader has to discover. Once this section approaches the viewport, load its
+   * dates and show the most recent archived draw. Tapping the title still opens
+   * the year/month/date controls for older draws.
+   */
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting) || autoLoadStarted.current) return;
+      autoLoadStarted.current = true;
+      if (latest) {
+        setDate(latest);
+        setSelectedYear(latest.slice(0, 4));
+        setSelectedMonth(latest.slice(0, 7));
+      } else {
+        autoSelectLatest.current = true;
+        void loadDates();
+      }
+      observer.disconnect();
+    }, { rootMargin: "280px 0px" });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [latest, slug, dates]);
+
+  useEffect(() => {
+    if (!autoSelectLatest.current || !latest) return;
+    autoSelectLatest.current = false;
+    setDate(latest);
+    setSelectedYear(latest.slice(0, 4));
+    setSelectedMonth(latest.slice(0, 7));
+  }, [latest]);
+
+  // Selecting a date hides the latest board, which shortens the page. Bring the
+  // past-result section back under the sticky header instead of leaving the
+  // reader at a stale scroll position near the top.
+  useEffect(() => {
+    if (!date || loading) return;
+    const root = rootRef.current;
+    if (!root) return;
+    const frame = window.requestAnimationFrame(() => {
+      const stickyBottom = [
+        ...document.querySelectorAll("header.sticky-top, .header-btn-group"),
+      ].reduce((bottom, element) => {
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return (style.position === "sticky" || style.position === "fixed") && rect.bottom > 0
+          ? Math.max(bottom, rect.bottom)
+          : bottom;
+      }, 0);
+      const top = Math.max(0, window.scrollY + root.getBoundingClientRect().top - stickyBottom - 8);
+      try {
+        window.scrollTo({ top, behavior: "smooth" });
+      } catch {
+        window.scrollTo(0, top);
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [date, html, kind, loading]);
 
   const toggleDateList = () => {
     setAppOpen((open) => {
