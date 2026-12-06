@@ -9,11 +9,12 @@ const ALLOWED_TAGS = [
 const ALLOWED_ATTRIBUTES = {
   "*": ["id", "class", "title", "role", "aria-label", "data-id", "data-letter", "data-start", "data-end"],
   a: ["href", "rel"],
-  col: ["span"],
+  col: ["span", "width"],
   colgroup: ["span"],
   img: ["src", "alt", "width", "height", "loading", "decoding"],
-  td: ["colspan", "rowspan", "scope"],
-  th: ["colspan", "rowspan", "scope"],
+  table: ["width"],
+  td: ["colspan", "rowspan", "scope", "width"],
+  th: ["colspan", "rowspan", "scope", "width"],
 };
 
 /**
