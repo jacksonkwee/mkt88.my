@@ -6,6 +6,9 @@ import { GAME_TABLES } from "./game-tables";
 
 export type PastKind = "my" | "kh";
 
+const SCOPE_CLASS = "mkt-past-scope";
+const ON_CLASS = "mkt-past-on";
+
 /** Which Cambodia column belongs to which game page. */
 const KH_GAME: Record<string, "gd" | "nine" | "perdana" | "hari"> = {
   "grand-dragon": "gd",
@@ -21,12 +24,13 @@ function pretty(iso: string): string {
   return d + "-" + m + "-" + y + (wk ? " (" + wk + ")" : "");
 }
 
-export default function GamePastFilter({ slug, name, kind, dates, tables }: {
+export default function GamePastFilter({ slug, name, kind, dates, tables, pageIndex }: {
   slug: string;
   name: string;
   kind: PastKind;
   dates?: string[];
   tables?: Record<string, string[]>;
+  pageIndex?: number;
 }) {
   const wanted = GAME_TABLES[slug] || [];
   const [loadedDates, setLoadedDates] = useState<string[] | null>(null);
@@ -49,8 +53,34 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
   const [selectedMonth, setSelectedMonth] = useState("");
   const [inApp, setInApp] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setInApp(document.body.classList.contains("mkt-in-app")); }, []);
+
+  // Leaving a game always clears its past-result selection.
+  useEffect(() => {
+    if (typeof pageIndex !== "number") return;
+    const onPager = (event: Event) => {
+      const index = (event as CustomEvent).detail?.index;
+      if (typeof index !== "number" || index === pageIndex) return;
+      setDate("");
+      setHtml(null);
+      setErr("");
+      setAppOpen(false);
+      setSelectedYear("");
+      setSelectedMonth("");
+    };
+    window.addEventListener("mktpager", onPager);
+    return () => window.removeEventListener("mktpager", onPager);
+  }, [pageIndex]);
+
+  // When a historical date is selected, the live boards for this game hide.
+  useEffect(() => {
+    const scope = rootRef.current ? rootRef.current.closest("." + SCOPE_CLASS) : null;
+    if (!scope) return;
+    scope.classList.toggle(ON_CLASS, Boolean(date));
+    return () => { scope.classList.remove(ON_CLASS); };
+  }, [date]);
 
   useEffect(() => {
     if (!date) { setHtml(null); setErr(""); return; }
@@ -132,7 +162,7 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
   };
 
   return (
-    <div style={{ margin: "2px 0 2px" }}>
+    <div ref={rootRef} style={{ margin: "2px 0 2px" }}>
       <div className={"mkt-past-filter-bar" + (inApp && appOpen ? " mkt-past-filter-open" : "")}
         style={{
           border: "1px solid var(--j-border)", borderRadius: 10, background: "#fff",
