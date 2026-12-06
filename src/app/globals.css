@@ -491,9 +491,9 @@ td[data-id$="pool"], td[data-id$="grand"], td[data-id$="super"], td[data-id$="mi
 
 /* ------------------------------------------------------------------ *
  * Past-result mode (per game)                                         *
- * Past results append below the game's live boards. The complete live  *
- * game stays visible above them.                                      *
+ * A selected historical date replaces this game's live boards.        *
  * ------------------------------------------------------------------ */
+.mkt-past-scope.mkt-past-on .card.outer-box:not(.mkt-past) { display: none !important; }
 
 /*
  * Archived result HTML starts with a Bootstrap .row. Inside the swipe slide

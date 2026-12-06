@@ -467,6 +467,14 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
         <div key={pg.title} className="mkt-past-scope" style={{ flex: "0 0 100%", scrollSnapAlign: "start", scrollSnapStop: "always", padding: "4px 2px 24px" }}>
           {(!ready && i !== idx) || (ready && Math.abs(i - activeIndex) > 1) ? null : (
           <>
+          {showPast && pg.slug ? (
+            <GamePastFilter
+              slug={pg.slug}
+              name={pg.title}
+              kind={pg.kh ? "kh" : "my"}
+              pageIndex={i}
+            />
+          ) : null}
           {(() => {
             const items: LotteryCardData[] = [];
             for (const id of pg.ids || []) {
@@ -495,13 +503,6 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
               );
             });
           })()}
-          {showPast && pg.slug ? (
-            <GamePastFilter
-              slug={pg.slug}
-              name={pg.title}
-              kind={pg.kh ? "kh" : "my"}
-            />
-          ) : null}
           </>
           )}
         </div>
