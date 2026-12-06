@@ -57,11 +57,22 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
   const [selectedMonth, setSelectedMonth] = useState("");
   const [inApp, setInApp] = useState(false);
   const [appOpen, setAppOpen] = useState(false);
+  const [hasUserScrolled, setHasUserScrolled] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const autoLoadStarted = useRef(false);
   const autoSelectLatest = useRef(false);
 
   useEffect(() => { setInApp(document.body.classList.contains("mkt-in-app")); }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY <= 12) return;
+      setHasUserScrolled(true);
+      window.removeEventListener("scroll", onScroll);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Only this game's area switches: its latest cards hide while a date is shown.
   useEffect(() => {
@@ -151,7 +162,7 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
    */
   useEffect(() => {
     const root = rootRef.current;
-    if (!root || typeof IntersectionObserver === "undefined") return;
+    if (!root || !hasUserScrolled || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting) || autoLoadStarted.current) return;
       autoLoadStarted.current = true;
@@ -167,7 +178,7 @@ export default function GamePastFilter({ slug, name, kind, dates, tables }: {
     }, { rootMargin: "280px 0px" });
     observer.observe(root);
     return () => observer.disconnect();
-  }, [latest, slug, dates]);
+  }, [latest, slug, dates, hasUserScrolled]);
 
   useEffect(() => {
     if (!autoSelectLatest.current || !latest) return;
