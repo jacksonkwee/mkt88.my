@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { gameBySlug } from "./GameDefs";
-import { markLiveValue, copyMayWrite } from "./snapshot-values";
+import { LIVE_ATTR, markLiveValue, copyMayWrite } from "./snapshot-values";
 import { zodiacImage } from "./zodiac";
 import { markSpecialPrizeCells, SPECIAL_PRIZE_MARK_CLASSES } from "./special-prize-ranks";
 import { jackpotLetterOf, nextJackpotLetter } from "../../../../lib/jackpot-letter.mjs";
@@ -1180,6 +1180,24 @@ function applyCardMap(
         for (let i = used + 1; i <= 15; i++) {
           const el = card.querySelector('[data-id="special-' + i + '"]');
           if (el && (el.textContent || "").trim() !== "----") el.textContent = "----";
+        }
+      }
+      /*
+       * Sports Toto's server snapshot is read directly from the operator's API.
+       * A phone-side mirror can finish a draw with repeated values, and its
+       * timestamp previously stopped this correct snapshot from replacing them
+       * on the same draw date (reported 7 Dec 2026). Once all ten official
+       * specials are present, they take precedence over every stamped copy.
+       */
+      if (cls === "table-6") {
+        const official = Array.from({ length: 10 }, (_, i) => String(vals["special-" + (i + 1)] || "").trim());
+        if (official.every((value) => /^\d{4}$/.test(value))) {
+          official.forEach((value, i) => {
+            const el = cellFor(card, "special-" + (i + 1));
+            if (!el) return;
+            el.removeAttribute(LIVE_ATTR);
+            setText(el, value);
+          });
         }
       }
       // A cell can still hold a stale repeat, or a marker like Sports Toto's
