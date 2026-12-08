@@ -274,6 +274,8 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     };
   }, [snap, pages, ready]);
   const start = useRef<{ x: number; y: number } | null>(null);
+  const horizontalCard = useRef<HTMLElement | null>(null);
+  const horizontalCardLeft = useRef(0);
   const lastIdx = useRef(-1);
   const dispatchIdx = (el: HTMLDivElement) => {
     const idx = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
@@ -405,19 +407,49 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     const t = e.touches[0];
     start.current = { x: t.clientX, y: t.clientY };
     moved.current = false;
+    const target = e.target instanceof Element ? e.target : null;
+    const body = target?.closest<HTMLElement>(".card-body") || null;
+    horizontalCard.current = body && body.scrollWidth > body.clientWidth + 1 ? body : null;
+    horizontalCardLeft.current = horizontalCard.current?.scrollLeft || 0;
   };
-  const onTouchMove = () => { moved.current = true; };
+  const onTouchMove = (e: React.TouchEvent) => {
+    moved.current = true;
+    if (!start.current) return;
+    const t = e.touches[0];
+    const dx = t.clientX - start.current.x;
+    const dy = t.clientY - start.current.y;
+    if (Math.abs(dx) <= 8 || Math.abs(dx) <= Math.abs(dy)) return;
+    e.preventDefault();
+    if (horizontalCard.current && Math.abs(dx) <= 72) {
+      horizontalCard.current.scrollLeft = horizontalCardLeft.current - dx;
+    }
+  };
   const onTouchEnd = (e: React.TouchEvent) => {
     if (!start.current) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - start.current.x;
     const dy = t.clientY - start.current.y;
+    const ownsHorizontalGesture = !!horizontalCard.current;
     start.current = null;
+    horizontalCard.current = null;
+    if (ownsHorizontalGesture && Math.abs(dx) <= 72) return;
     if (Math.abs(dx) < 40 || Math.abs(dy) > Math.abs(dx)) return;
     const el = track.current;
     if (!el) return;
     el.scrollBy({ left: dx < 0 ? el.clientWidth : -el.clientWidth, behavior: "smooth" });
   };
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const stopBrowserBackSwipe = (event: TouchEvent) => {
+      if (!start.current || horizontalCard.current || !event.touches[0]) return;
+      const dx = event.touches[0].clientX - start.current.x;
+      const dy = event.touches[0].clientY - start.current.y;
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) event.preventDefault();
+    };
+    el.addEventListener("touchmove", stopBrowserBackSwipe, { passive: false });
+    return () => el.removeEventListener("touchmove", stopBrowserBackSwipe);
+  }, []);
   /*
    * The swipe track is only as tall as the game being shown.
    *
@@ -462,9 +494,13 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
 
   return (
     <div ref={track} className="mkt-pager-track"
-      style={{ display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "x mandatory", WebkitOverflowScrolling: "touch", alignItems: "flex-start" }}>
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={() => { start.current = null; horizontalCard.current = null; }}
+      style={{ display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "none", overscrollBehaviorX: "contain", touchAction: "pan-y", WebkitOverflowScrolling: "touch", alignItems: "flex-start" }}>
       {pages.map((pg, i) => (
-        <div key={pg.title} className="mkt-past-scope" style={{ flex: "0 0 100%", scrollSnapAlign: "start", scrollSnapStop: "always", padding: "4px 2px 24px" }}>
+        <div key={pg.title} className="mkt-past-scope" style={{ flex: "0 0 100%", padding: "4px 2px 24px" }}>
           {(!ready && i !== idx) || (ready && Math.abs(i - activeIndex) > 1) ? null : (
           <>
           {showPast && pg.slug ? (

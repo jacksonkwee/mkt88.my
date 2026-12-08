@@ -14,7 +14,6 @@ import { gamePagerIndex } from "./sites/mkt88/app/game-order";
 import MonthlyBrowsingTime, { browsingMonthKey, useMonthlyBrowsingMinutes } from "./MonthlyBrowsingTime";
 import LuckyDrawAlert from "./LuckyDrawAlert";
 import LuckyDrawEntryDialog from "./LuckyDrawEntryDialog";
-import FavouriteHomeSummary from "./FavouriteHomeSummary";
 
 /** Icons cropped from the artwork supplied for the app home screen. */
 const HOME = "/sites/mkt88/app/app-home";
@@ -487,9 +486,6 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
           <img loading="lazy" src={MKT_LOGO} alt="MKT 发发" style={{ height: 56, width: "auto", maxWidth: "70%", display: "block" }} />
         </div>
 
-        <FavouriteHomeSummary />
-        <MonthlyBrowsingTime />
-
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
           {games.map((t) => (
             <Nav key={t.name} href={t.href} onClick={(e) => openPage(t.href, e)}>
@@ -505,6 +501,7 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
               {t.zh ? <span style={SUB}>{t.zh}</span> : null}
             </Nav>
           ))}
+          <MonthlyBrowsingTime />
         </div>
 
         <button

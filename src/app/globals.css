@@ -763,6 +763,36 @@ body:not(.mkt-in-app) .mkt-app-topbar > a:focus-visible {
   table-layout: fixed;
 }
 
+/*
+ * Sports Toto's 1st-3rd table combines fixed-percentage label cells with a
+ * rowspan zodiac cell. Mobile table layout treated that combination as
+ * max-content and expanded the table to three times the card width.
+ */
+@media (max-width: 991px) {
+  .card.outer-box.table-6 table:has(td[data-id="first_prize"]):has(td.zodiac) {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+  .card.outer-box.table-6 table:has(td[data-id="first_prize"]):has(td.zodiac) > tbody > tr > td.lottery-prize-title {
+    width: 30% !important;
+  }
+  .card.outer-box.table-6 table:has(td[data-id="first_prize"]):has(td.zodiac) > tbody > tr > td.lottery-prize-number {
+    width: 57.5% !important;
+  }
+  .card.outer-box.table-6 td.zodiac {
+    width: 12.5% !important;
+    padding: 4px 2px !important;
+  }
+  .card.outer-box.table-6 td.zodiac img {
+    display: block;
+    width: 100%;
+    max-width: 42px;
+    height: auto;
+    margin: 2px auto 0;
+  }
+}
+
 /* The Lotto 5 and Lotto 6 boards end in the group's prize money. It is a long
    "RM 1,234,567.89", so it is set smaller than the numbers beside it and kept
    on one line, which holds it inside its own cell. */
