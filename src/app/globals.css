@@ -778,16 +778,16 @@ body:not(.mkt-in-app) .mkt-app-topbar > a:focus-visible {
     width: 30% !important;
   }
   .card.outer-box.table-6 table:has(td[data-id="first_prize"]):has(td.zodiac) > tbody > tr > td.lottery-prize-number {
-    width: 57.5% !important;
+    width: 44.5% !important;
   }
   .card.outer-box.table-6 td.zodiac {
-    width: 12.5% !important;
+    width: 25.5% !important;
     padding: 4px 2px !important;
   }
   .card.outer-box.table-6 td.zodiac img {
     display: block;
-    width: 100%;
-    max-width: 42px;
+    width: auto;
+    max-width: 87px;
     height: auto;
     margin: 2px auto 0;
   }
