@@ -63,7 +63,7 @@ export default function MultiDrawResults({ snap: serverSnap, hideLogos }: { snap
               <div key={ri} className="row mx-0">
                 {row.map((card) => (
                   <div key={card.id} className="col-12 col-md-6 col-lg-4 mt-3 px-1">
-                    <LotteryCard card={card} {...overridesFor(snap, card.id, card.cardCls)} hideLogo={hideLogos} />
+                    <LotteryCard card={card} {...overridesFor(snap, card.id, card.cardCls)} hideLogo={hideLogos} copyAt={snap.at} />
                   </div>
                 ))}
               </div>

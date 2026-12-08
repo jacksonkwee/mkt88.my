@@ -92,7 +92,7 @@ export default function GameColumns({ ids, snap: serverSnap, wide, hideLogos }: 
         <div key={col.key} className={"col-12 col-sm-12 col-md-6 mt-2 px-1 " + (wide && EAST_GAME.test(col.key) ? "col-lg-8 mkt-east-col" : "col-lg-4")}>
           {col.items.map((c, i) => (
             <div key={c.id} className={i > 0 ? "mt-3" : ""}>
-              <LotteryCard card={c} {...overridesFor(snap, c.id, c.cardCls)} hideLogo={hideLogos} />
+              <LotteryCard card={c} {...overridesFor(snap, c.id, c.cardCls)} hideLogo={hideLogos} copyAt={snap.at} />
             </div>
           ))}
         </div>

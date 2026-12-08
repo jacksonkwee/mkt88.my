@@ -21,7 +21,7 @@ const historyHref = (num: string) => (num.length === 4 ? "/number-history?num=" 
 export default function DaBoGongApp() {
   const params = useSearchParams();
   const [lang] = useLang();
-  const initial = (params.get("num") || "").trim();
+  const initial = (params?.get("num") || "").trim();
 
   /** The API returns the chart kind in Chinese; show it in the reader's language. */
   const kindLabel = (k: string) =>

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSnapshot } from "../../../lib/live-snapshot";
-import { manualRefreshAuthorized } from "../../../lib/request-security.mjs";
+import { manualRefreshAuthorized, takeRateLimit } from "../../../lib/request-security.mjs";
 
 /** Perdana + Lucky HariHari + Cambodia 6D from the same pre-warmed snapshot. */
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const limit = takeRateLimit(req, "cambodia-live", 240, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429, headers: { "retry-after": String(limit.retryAfter) } });
+  }
   const manual = req.nextUrl.searchParams.has("manual");
   if (manual && !manualRefreshAuthorized(req)) {
     return NextResponse.json({ error: "manual refresh not authorized" }, { status: 403 });

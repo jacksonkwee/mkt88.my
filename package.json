@@ -2,10 +2,13 @@
   "name": "gongxifacai",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
   "scripts": {
     "dev": "next dev -H 0.0.0.0 -p 8888",
-    "prebuild": "node scripts/check-snapshot-pages.mjs && node scripts/check-card-contracts.mjs && node scripts/check-past-results.mjs && node scripts/check-grand-dragon-state.mjs && node scripts/check-sg-headline.mjs && node scripts/check-draw-reset.mjs && node scripts/check-lucky-reminders.mjs && node scripts/check-security-controls.mjs",
-    "build": "next build",
+    "prebuild": "node scripts/check-snapshot-pages.mjs && node scripts/check-card-contracts.mjs && node scripts/check-past-results.mjs && node scripts/check-grand-dragon-state.mjs && node scripts/check-sg-headline.mjs && node scripts/check-draw-reset.mjs && node scripts/check-lucky-reminders.mjs && node scripts/check-lucky-draw-activity.mjs && node scripts/check-security-controls.mjs",
+    "build": "next build --webpack",
     "start": "next start -H 0.0.0.0 -p 8888",
     "start-render": "next start -H 0.0.0.0 -p ${PORT:-8888}",
     "start-railway": "next start -H 0.0.0.0 -p ${PORT:-8888}",
@@ -22,7 +25,7 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
-    "next": "15.5.25",
+    "next": "16.5.1",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "sanitize-html": "^2.18.2",

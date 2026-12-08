@@ -40,7 +40,7 @@ function DesktopGrid({ snap }: { snap?: Snap }) {
           {items.map((item, ii) => {
             if (item.type === "br") return <br key={ii} />;
             const card = byId.get(item.id);
-            return card ? <LotteryCard key={card.id} card={card} {...overridesFor(snap || {}, card.id, card.cardCls)} /> : null;
+            return card ? <LotteryCard key={card.id} card={card} {...overridesFor(snap || {}, card.id, card.cardCls)} copyAt={snap?.at} /> : null;
           })}
         </div>
       ))}

@@ -167,6 +167,17 @@ body {
   font-size: 15px;
 }
 
+/* Per-card freshness. This sits outside the result tables, so the frozen
+   prize-cell geometry and data-id contracts are unchanged. */
+.card.outer-box .mkt-card-sync {
+  margin: 3px 0 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: right;
+}
+
 /*
  * J step 2 - the header's details.
  *
@@ -789,6 +800,16 @@ body.mkt-in-app {
     "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 }
 
+/* Large Android text sizes must scroll inside the card rather than clip the
+   prize numbers or force the whole page sideways. */
+body.mkt-in-app .card.outer-box .card-body {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+body.mkt-in-app .card.outer-box table {
+  min-width: max-content;
+}
+
 /*
  * Numbers use equal-width (tabular) figures.
  *
@@ -814,11 +835,24 @@ body {
    the first frame, which the boot script marks for the app before it paints. */
 body.mkt-in-app.mkt-home-open #mkt-site { display: none; }
 
-/* The first page's markup is in every page so that one cached copy of the page
-   is correct for the app and the website alike. Only the app ever shows it:
-   the boot script puts mkt-in-app + mkt-home-open on <body>. */
+/* AppHome is loaded only by AppHomeGate. Website pages do not receive its
+   markup or JavaScript chunk. */
 .mkt-app-home { display: none !important; }
 body.mkt-in-app.mkt-home-open .mkt-app-home { display: block !important; }
+
+/* Tiny first-paint layer while the App-only home chunk loads. */
+.mkt-app-splash { display: none !important; }
+body.mkt-in-app.mkt-home-open .mkt-app-splash {
+  display: flex !important;
+  position: fixed;
+  inset: 0;
+  z-index: 100049;
+  align-items: center;
+  justify-content: center;
+  background: #f6f7f9;
+}
+.mkt-app-splash img { width: min(72vw, 300px); height: auto; }
+body.mkt-app-ready .mkt-app-splash { display: none !important; }
 
 /* ------------------------------------------------------------------ *
  * mkt-btn-system - app buttons

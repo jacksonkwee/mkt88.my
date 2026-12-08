@@ -8,6 +8,17 @@ interface Notice {
   bg: string;
   color: string;
   fx: string;
+  startsAt?: string;
+  endsAt?: string;
+}
+
+function noticeIsActive(notice: Notice, now: number): boolean {
+  if (!notice.enabled || !notice.text.trim()) return false;
+  const starts = notice.startsAt ? Date.parse(notice.startsAt) : 0;
+  const ends = notice.endsAt ? Date.parse(notice.endsAt) : 0;
+  if (Number.isFinite(starts) && starts > 0 && now < starts) return false;
+  if (Number.isFinite(ends) && ends > 0 && now >= ends) return false;
+  return true;
 }
 
 function fxClass(fx: string) {
@@ -26,6 +37,7 @@ function fxClass(fx: string) {
  */
 export default function NoticeBar() {
   const [n, setN] = useState<Notice | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const track = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -55,6 +67,12 @@ export default function NoticeBar() {
     return () => window.removeEventListener("resize", fit);
   }, [n]);
 
+  useEffect(() => {
+    if (!n?.enabled) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, [n?.enabled]);
+
   /*
    * Publish the strip's own height as a CSS variable.
    *
@@ -81,7 +99,7 @@ export default function NoticeBar() {
     };
   }, [n]);
 
-  if (!n || !n.enabled || !n.text) return null;
+  if (!n || !noticeIsActive(n, now)) return null;
 
   const style = { background: n.bg, color: n.color, padding: "8px 0", fontSize: 15, fontWeight: 600 };
   if (n.fx === "marquee") {

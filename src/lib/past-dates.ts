@@ -14,7 +14,6 @@ import hariPastRaw from "./hari-past.json";
 import { DEEP, DEEP_CARDS, deepDates } from "./deep-past-cards";
 import perdanaPastRaw from "./perdana-past.json";
 import hari4dPastRaw from "./hari-4d-past.json";
-import { after } from "next/server";
 import { getSpecialDrawDates, SPECIAL_DRAW_TABLES } from "./special-draws";
 import { localHistoryDateTables } from "./local-past";
 import { GAME_TABLES } from "../components/sites/mkt88/app/game-tables";
@@ -133,11 +132,7 @@ function queueRecentScan(): void {
     if (myScan) return;
     myScan = scanRecent().catch(() => {}).finally(() => { myScan = null; });
   };
-  try {
-    after(run);
-  } catch {
-    setTimeout(run, 0);
-  }
+  setTimeout(run, 0);
 }
 
 /**

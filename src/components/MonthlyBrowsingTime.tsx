@@ -3,19 +3,16 @@
 import { useEffect, useState } from "react";
 import { isCapacitorApp } from "../lib/is-capacitor-app";
 import { useLang } from "../lib/i18n";
+import { luckyDrawActivitySession } from "../lib/lucky-draw-client";
 
-const STORAGE_KEY = "mkt_app_browsing_month";
+const TOKEN_KEY = "mkt_lucky_activity_token";
 const MONTH_ZONE = "Asia/Kuala_Lumpur";
 
-type StoredUsage = {
-  month: string;
-  elapsedMs: number;
-};
-
-let usage: StoredUsage | null = null;
-let activeSince = 0;
 let timer: number | undefined;
-let lastPersistMinute = -1;
+let token = "";
+let verifiedMinutes = 0;
+let activeMonth = "";
+let syncing = false;
 const listeners = new Set<() => void>();
 
 function monthKey(date = new Date()): string {
@@ -32,120 +29,97 @@ export function browsingMonthKey(): string {
   return monthKey();
 }
 
-function persist(current: StoredUsage): void {
+function saveToken(month: string, value: string): void {
+  token = value;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({ month, token: value }));
   } catch { /* storage may be unavailable in private mode */ }
 }
 
-function readUsage(now: number): StoredUsage {
-  const currentMonth = monthKey(new Date(now));
-  let stored: StoredUsage | null = null;
+function readToken(month: string): string {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as StoredUsage | null;
-    if (parsed && parsed.month === currentMonth && Number.isFinite(parsed.elapsedMs)) stored = parsed;
-  } catch { /* replace a broken value with a clean month */ }
-  const next = stored || { month: currentMonth, elapsedMs: 0 };
-  if (!stored) persist(next);
-  return next;
+    const parsed = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null") as { month?: string; token?: string } | null;
+    return parsed?.month === month && parsed.token ? parsed.token : "";
+  } catch {
+    return "";
+  }
 }
 
 function emit(): void {
   listeners.forEach((listener) => listener());
 }
 
-function tick(): void {
-  const now = Date.now();
-  if (!usage) usage = readUsage(now);
-  const currentMonth = monthKey(new Date(now));
-  if (usage.month !== currentMonth) {
-    usage = { month: currentMonth, elapsedMs: 0 };
-    activeSince = now;
-    persist(usage);
-    lastPersistMinute = -1;
-    emit();
-    return;
-  }
-
-  if (document.visibilityState === "visible") {
-    if (!activeSince) activeSince = now;
-    const elapsed = now - activeSince;
-    if (elapsed > 0) {
-      usage.elapsedMs += elapsed;
-      activeSince = now;
-      const minute = Math.floor(usage.elapsedMs / 60_000);
-      if (minute !== lastPersistMinute) {
-        lastPersistMinute = minute;
-        persist(usage);
-        emit();
-      }
+async function syncActivity(heartbeat: boolean): Promise<void> {
+  if (syncing || !isCapacitorApp()) return;
+  syncing = true;
+  try {
+    const month = monthKey();
+    let saved = activeMonth === month ? token : readToken(month);
+    if (!saved) {
+      const session = await luckyDrawActivitySession();
+      saveToken(month, session.token);
+      activeMonth = month;
+      verifiedMinutes = session.minutes;
+      emit();
+      return;
     }
-  } else {
-    activeSince = 0;
+    if (heartbeat) {
+      const session = await luckyDrawActivitySession(saved);
+      saveToken(month, session.token);
+      activeMonth = month;
+      verifiedMinutes = session.minutes;
+      emit();
+    } else {
+      token = saved;
+      activeMonth = month;
+    }
+  } catch {
+    /* Keep the last server-confirmed value and retry on the next heartbeat. */
+  } finally {
+    syncing = false;
   }
+}
+
+export function refreshLuckyDrawActivity(): Promise<void> {
+  return syncActivity(true);
+}
+
+export function luckyDrawActivityToken(): string {
+  return activeMonth === monthKey() ? token : "";
 }
 
 function onVisibilityChange(): void {
-  const now = Date.now();
-  if (!usage) usage = readUsage(now);
-  if (activeSince) {
-    usage.elapsedMs += now - activeSince;
-    activeSince = 0;
-    persist(usage);
-    emit();
-  }
-  if (document.visibilityState === "visible") {
-    activeSince = now;
-  }
-}
-
-function onPageHide(): void {
-  const now = Date.now();
-  if (!usage) usage = readUsage(now);
-  if (activeSince) {
-    usage.elapsedMs += now - activeSince;
-    activeSince = 0;
-    persist(usage);
-  }
+  if (document.visibilityState === "visible") void syncActivity(true);
 }
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   if (listeners.size === 1) {
-    const now = Date.now();
-    if (!usage) usage = readUsage(now);
-    activeSince = document.visibilityState === "visible" ? now : 0;
-    lastPersistMinute = Math.floor(usage.elapsedMs / 60_000);
-    timer = window.setInterval(tick, 1_000);
+    void syncActivity(true);
+    timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void syncActivity(true);
+    }, 60_000);
     document.addEventListener("visibilitychange", onVisibilityChange);
-    window.addEventListener("pagehide", onPageHide);
   }
   listener();
 
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
-      tick();
       if (timer) window.clearInterval(timer);
       timer = undefined;
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      window.removeEventListener("pagehide", onPageHide);
-      if (usage) persist(usage);
     }
   };
 }
 
-function currentElapsed(): number {
-  return usage?.elapsedMs || 0;
-}
-
-/** Current monthly browsing minutes, shared with the lucky-draw entry form. */
+/** Current server-confirmed monthly browsing minutes. */
 export function useMonthlyBrowsingMinutes(): number {
   const [minutes, setMinutes] = useState(0);
 
   useEffect(() => {
     if (!isCapacitorApp()) return;
-    return subscribe(() => setMinutes(Math.floor(currentElapsed() / 60_000)));
+    return subscribe(() => setMinutes(verifiedMinutes));
   }, []);
 
   return minutes;
@@ -153,7 +127,7 @@ export function useMonthlyBrowsingMinutes(): number {
 
 export default function MonthlyBrowsingTime() {
   const [installed, setInstalled] = useState(false);
-  const [elapsedMs, setElapsedMs] = useState(0);
+  const [totalMinutes, setTotalMinutes] = useState(0);
   const [lang] = useLang();
 
   useEffect(() => {
@@ -162,12 +136,11 @@ export default function MonthlyBrowsingTime() {
 
   useEffect(() => {
     if (!installed) return;
-    return subscribe(() => setElapsedMs(currentElapsed()));
+    return subscribe(() => setTotalMinutes(verifiedMinutes));
   }, [installed]);
 
   if (!installed) return null;
 
-  const totalMinutes = Math.floor(elapsedMs / 60_000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   const label =

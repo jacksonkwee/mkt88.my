@@ -10,8 +10,9 @@ const BASE = "https://www.mkt88.my";
  * date-specific result pages - the ones people actually search for - were never
  * discovered.
  *
- * Generated here instead: the live pages carry today's date, and every archived
- * draw date gets its own entry with that date as its lastmod.
+ * Generated here instead: the live pages carry today's date, and recent archived
+ * draw dates get their own entry with that date as their lastmod. Older dates
+ * stay reachable and searchable without flooding the index with thin pages.
  */
 const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"] }[] = [
   { path: "/", priority: 1.0, changeFrequency: "hourly" },
@@ -25,7 +26,6 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataR
   { path: "/east/cashsweep", priority: 0.8, changeFrequency: "daily" },
   { path: "/result/magnum", priority: 0.9, changeFrequency: "hourly" },
   { path: "/result/magnum-4d-jackpot", priority: 0.9, changeFrequency: "hourly" },
-  { path: "/result/power-toto", priority: 0.8, changeFrequency: "hourly" },
   { path: "/result/star-toto", priority: 0.8, changeFrequency: "hourly" },
   { path: "/result/supreme-toto", priority: 0.8, changeFrequency: "hourly" },
   { path: "/result/power-toto", priority: 0.9, changeFrequency: "hourly" },
@@ -56,19 +56,23 @@ const asDate = (iso: string) => {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  const entries: MetadataRoute.Sitemap = STATIC_PAGES.map((p) => ({
-    url: BASE + p.path,
-    lastModified: now,
-    changeFrequency: p.changeFrequency,
-    priority: p.priority,
-  }));
+  const byUrl = new Map<string, MetadataRoute.Sitemap[number]>();
+  for (const page of STATIC_PAGES) {
+    byUrl.set(BASE + page.path, {
+      url: BASE + page.path,
+      lastModified: now,
+      changeFrequency: page.changeFrequency,
+      priority: page.priority,
+    });
+  }
 
   // Archived draws never change once published, so each carries its own date
   // rather than "today" - otherwise every URL looks freshly updated every day.
   try {
     const { my, kh } = await getPastDateLists();
     for (const iso of my) {
-      entries.push({
+      if (iso < "2021-01-01") continue;
+      byUrl.set(`${BASE}/past-results/${iso}`, {
         url: `${BASE}/past-results/${iso}`,
         lastModified: asDate(iso),
         changeFrequency: "yearly",
@@ -76,7 +80,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
     for (const iso of kh) {
-      entries.push({
+      if (iso < "2021-01-01") continue;
+      byUrl.set(`${BASE}/past-results/${iso}/cambodia`, {
         url: `${BASE}/past-results/${iso}/cambodia`,
         lastModified: asDate(iso),
         changeFrequency: "yearly",
@@ -88,5 +93,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // are still valid on their own.
   }
 
-  return entries;
+  return [...byUrl.values()];
 }

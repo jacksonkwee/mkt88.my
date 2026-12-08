@@ -1,6 +1,9 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import { rewriteHtml, toLocal } from "./site-paths";
 import { toSimplified } from "../../../../lib/zh-simplified";
+import { tr, useLang } from "../../../../lib/i18n";
 import { liveCellFor } from "./snapshot-values";
 import { setZodiacImage } from "./zodiac";
 import { hasSpecialPrizeMarks, specialPrizeRanks } from "./special-prize-ranks";
@@ -112,7 +115,8 @@ function Cell(props: { cell: CardCell; override?: string; values?: Record<string
   return <Tag {...attrs} style={style} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card: LotteryCardData; hideLogo?: boolean } & CardOverride) {
+export default function LotteryCard({ card, values, prizeSet, hideLogo, copyAt }: { card: LotteryCardData; hideLogo?: boolean; copyAt?: number } & CardOverride) {
+  const [lang] = useLang();
   const h = card.header;
   /*
    * Cards the operator only ever printed carry already-final numbers and must
@@ -161,6 +165,11 @@ export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card
   const headerClass = ["row", "mx-0", "align-items-center", "justify-content-center", h.bgCls, "position-relative"]
     .filter(Boolean)
     .join(" ");
+  const syncLabel = frozen
+    ? tr("cardArchived", lang)
+    : freshDate
+      ? tr("cardSynced", lang) + (copyAt ? " " + new Date(copyAt).toLocaleTimeString("en-GB", { timeZone: "Asia/Kuala_Lumpur", hour: "2-digit", minute: "2-digit" }) : "")
+      : tr("cardAwaiting", lang);
   return (
     <div className={card.cardCls} id={card.id}>
       <div className="card-body p-2">
@@ -189,6 +198,7 @@ export default function LotteryCard({ card, values, prizeSet, hideLogo }: { card
             </div>
           ) : null}
         </div>
+        <div className="mkt-card-sync" aria-label={syncLabel}>{syncLabel}</div>
         {card.tables.map((t, ti) => {
           // Running index of number cells in this table so special / consolation
           // values stay aligned across their rows.

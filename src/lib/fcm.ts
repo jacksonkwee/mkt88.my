@@ -130,6 +130,36 @@ export async function firestoreGetFields(path: string): Promise<Record<string, s
   return fields;
 }
 
+/**
+ * Read a document together with the revision needed for a safe compare-and-set.
+ * Activity accounting must never turn two overlapping heartbeats into extra time.
+ */
+export async function firestoreGetFieldsSnapshot(
+  path: string
+): Promise<{ fields: Record<string, string>; updateTime: string } | null> {
+  const sa = serviceAccount();
+  if (!sa) return null;
+  const token = await accessToken(sa);
+  if (!token) return null;
+  try {
+    const res = await fetch(`${db(sa)}/${path}`, {
+      headers: { Authorization: "Bearer " + token },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return null;
+    const doc = (await res.json()) as FirestoreDoc;
+    if (!doc.updateTime) return null;
+    const fields: Record<string, string> = {};
+    for (const [key, value] of Object.entries(doc.fields || {})) {
+      if (typeof value.stringValue === "string") fields[key] = value.stringValue;
+    }
+    return { fields, updateTime: doc.updateTime };
+  } catch {
+    return null;
+  }
+}
+
 /** Read every document in a Firestore collection (string fields only). */
 export async function firestoreList(collection: string): Promise<{ id: string; fields: Record<string, string> }[]> {
   const sa = serviceAccount();
@@ -239,7 +269,11 @@ export async function firestoreDelete(path: string): Promise<void> {
   } catch { /* nothing to do */ }
 }
 
-type FirestoreDoc = { name?: string; fields?: Record<string, { stringValue?: string }> };
+type FirestoreDoc = {
+  name?: string;
+  updateTime?: string;
+  fields?: Record<string, { stringValue?: string }>;
+};
 
 /** Every registered device: doc id, push token, and the language it chose. */
 export async function registeredDevices(): Promise<{ id: string; token: string; lang: string; alerts: string }[]> {

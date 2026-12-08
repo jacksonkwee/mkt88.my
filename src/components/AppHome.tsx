@@ -11,9 +11,10 @@ import { useLang, tr, LANG_LABEL } from "../lib/i18n";
 import { RESULT_ALERT_KEY } from "./ResultAlerts";
 import NoticeBar from "./NoticeBar";
 import { gamePagerIndex } from "./sites/mkt88/app/game-order";
-import MonthlyBrowsingTime, { browsingMonthKey, useMonthlyBrowsingMinutes } from "./MonthlyBrowsingTime";
+import { browsingMonthKey, useMonthlyBrowsingMinutes } from "./MonthlyBrowsingTime";
 import LuckyDrawAlert from "./LuckyDrawAlert";
 import LuckyDrawEntryDialog from "./LuckyDrawEntryDialog";
+import FavouriteHomeSummary from "./FavouriteHomeSummary";
 
 /** Icons cropped from the artwork supplied for the app home screen. */
 const HOME = "/sites/mkt88/app/app-home";
@@ -109,7 +110,10 @@ function isAdminPath(): boolean {
  * game - not cover it with the tile grid again.
  */
 function isHomePath(): boolean {
-  try { const p = window.location.pathname; return p === "/" || p === ""; } catch { return false; }
+  try {
+    const p = window.location.pathname;
+    return p === "/" || p === "" || p === "/app";
+  } catch { return false; }
 }
 
 /** Keep-screen-on preference. Default is ON. */
@@ -179,13 +183,27 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
   useEffect(() => {
     if (typeof window === "undefined") return;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kuala_Lumpur" }).format(new Date());
-    if (today === "2026-10-27" || today === "2026-12-29") setSpecialDraw(true);
+    let alive = true;
+    fetch("/api/site-content", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((content) => {
+        if (alive && Array.isArray(content?.specialDraws) && content.specialDraws.includes(today)) setSpecialDraw(true);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
   }, []);
 
   // A fresh app launch shows the current language's lucky-draw alert image.
   useEffect(() => {
     if (!isCapacitorApp() || isAdminPath() || !isHomePath()) return;
-    const timer = window.setTimeout(() => setLuckyAlertOpen(true), 180);
+    const seenKey = "mkt_lucky_alert_seen_" + browsingMonthKey();
+    try {
+      if (localStorage.getItem(seenKey) === "1") return;
+    } catch { /* storage may be unavailable */ }
+    const timer = window.setTimeout(() => {
+      try { localStorage.setItem(seenKey, "1"); } catch { /* storage may be unavailable */ }
+      setLuckyAlertOpen(true);
+    }, 180);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -222,7 +240,7 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
    */
   useEffect(() => {
     if (!isCapacitorApp() || isAdminPath()) return;
-    if (pathname === "/") {
+    if (pathname === "/" || pathname === "/app") {
       clearNavFallback();
       pendingNav.current = null;
       setPending(null);
@@ -372,7 +390,7 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
   useIsoLayoutEffect(() => {
     const onHome = () => {
       if (isCapacitorApp() && !isHomePath()) {
-        navigateInApp("/?appLaunch=" + Date.now());
+        navigateInApp("/app?appLaunch=" + Date.now());
         return;
       }
       clearNavFallback();
@@ -469,6 +487,8 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
           <img loading="lazy" src={MKT_LOGO} alt="MKT 发发" style={{ height: 56, width: "auto", maxWidth: "70%", display: "block" }} />
         </div>
 
+        <FavouriteHomeSummary />
+
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
           {games.map((t) => (
             <Nav key={t.name} href={t.href} onClick={(e) => openPage(t.href, e)}>
@@ -484,7 +504,6 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
               {t.zh ? <span style={SUB}>{t.zh}</span> : null}
             </Nav>
           ))}
-          <MonthlyBrowsingTime />
         </div>
 
         <button

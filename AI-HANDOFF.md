@@ -9,7 +9,7 @@ way to find the active checkout.
 - Public site: `https://www.mkt88.my`
 - Production VPS: `187.127.214.151`
 - Production directory: `/srv/mkt88-site`
-- Website: Next.js 15.5.25, React 19, Node.js 20+
+- Website: Next.js 16.5.1, React 19, Node.js 20.9+
 - Android: Capacitor 6 shell around the live website, API 36 target,
   `com.mkt88.app`, version `2.33` / version code `43`
 - Current APK and AAB: `public/mkt88-4d-v2.33.apk` and
@@ -64,6 +64,7 @@ Production values live only in the private handoff archive. Required names:
 - `ADMIN_USER`
 - `ADMIN_PASSWORD`
 - `ADMIN_SECRET`
+- `LUCKY_DRAW_ACTIVITY_SECRET` (optional; a dedicated HMAC key is recommended)
 - `MKT88_PAST_STORE`
 
 Do not put real values in this public source tree or in the safe source archive.

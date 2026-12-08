@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { tr, useLang } from "../lib/i18n";
 
 /**
  * The one line that says whether anything is happening.
@@ -41,17 +42,18 @@ function myNow(): { day: number; mins: number } {
 const hhmm = (mins: number) => String(Math.floor(mins / 60)).padStart(2, "0") + ":" + String(mins % 60).padStart(2, "0");
 
 /** Do we fall inside a draw window right now, and if not, when does the next start? */
-function drawState(day: number, mins: number): { live: boolean; next: string } {
-  for (const w of WINDOWS) if (w.days.includes(day) && mins >= w.from && mins <= w.to) return { live: true, next: "" };
+function drawState(day: number, mins: number): { live: boolean; next: string; tomorrow: boolean } {
+  for (const w of WINDOWS) if (w.days.includes(day) && mins >= w.from && mins <= w.to) return { live: true, next: "", tomorrow: false };
   // The next start today, else the earliest start tomorrow.
   const later = WINDOWS.filter((w) => w.days.includes(day) && w.from > mins).map((w) => w.from);
-  if (later.length) return { live: false, next: hhmm(Math.min(...later)) };
+  if (later.length) return { live: false, next: hhmm(Math.min(...later)), tomorrow: false };
   const tomorrow = (day + 1) % 7;
   const starts = WINDOWS.filter((w) => w.days.includes(tomorrow)).map((w) => w.from);
-  return { live: false, next: "明天 " + hhmm(Math.min(...starts)) };
+  return { live: false, next: hhmm(Math.min(...starts)), tomorrow: true };
 }
 
 export default function LiveStatusBar() {
+  const [lang] = useLang();
   const [at, setAt] = useState<number | null>(null);
   const [state, setState] = useState(() => {
     const n = myNow();
@@ -82,6 +84,9 @@ export default function LiveStatusBar() {
 
   return (
     <div
+      role="status"
+      aria-live="polite"
+      aria-label={(state.live ? tr("liveInProgress", lang) : tr("waitingDraw", lang)) + (state.next ? ": " + (state.tomorrow ? tr("tomorrow", lang) + " " : "") + state.next : "")}
       style={{
         display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
         margin: "10px 0 2px", padding: "8px 12px", borderRadius: 8,
@@ -98,12 +103,12 @@ export default function LiveStatusBar() {
         }}
       />
       {state.live ? (
-        <strong style={{ color: "#15803d" }}>现场开彩中 · 号码陆续公布</strong>
+        <strong style={{ color: "#15803d" }}>{tr("liveInProgress", lang)}</strong>
       ) : (
-        <span>等待开彩 · 下一场 <strong>{state.next}</strong></span>
+        <span>{tr("waitingDraw", lang)} <strong>{state.tomorrow ? tr("tomorrow", lang) + " " : ""}{state.next}</strong></span>
       )}
       <span style={{ marginLeft: "auto", color: "var(--muted)" }}>
-        {updated ? "资料更新 " + updated : "读取中…"}
+        {updated ? tr("dataUpdated", lang) + " " + updated : tr("reading", lang)}
       </span>
     </div>
   );

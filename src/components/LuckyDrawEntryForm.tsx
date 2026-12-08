@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 import { isCapacitorApp } from "../lib/is-capacitor-app";
 import type { Lang } from "../lib/i18n";
-import { browsingMonthKey, useMonthlyBrowsingMinutes } from "./MonthlyBrowsingTime";
+import {
+  browsingMonthKey,
+  luckyDrawActivityToken,
+  refreshLuckyDrawActivity,
+  useMonthlyBrowsingMinutes,
+} from "./MonthlyBrowsingTime";
 
-const DEVICE_KEY = "mkt_lucky_device_id";
 const MINIMUM_MINUTES = 30 * 60;
 
 const COPY = {
@@ -18,7 +22,7 @@ const COPY = {
     sending: "Submitting…",
     success: "Your details have been submitted. Winners are selected by the organiser and are not announced in the App.",
     locked: "The form opens after you have used the App for 30 hours this month.",
-    progress: "Browsing time",
+    progress: "Verified browsing time",
     invalid: "Enter a valid Malaysian mobile number.",
     deviceDuplicate: "This App has already entered this month's lucky draw.",
     phoneDuplicate: "This DuitNow phone number has already entered this month's lucky draw.",
@@ -33,7 +37,7 @@ const COPY = {
     sending: "Menghantar…",
     success: "Maklumat anda telah dihantar. Pemenang dipilih oleh penganjur dan tidak diumumkan dalam App.",
     locked: "Borang dibuka selepas anda menggunakan App selama 30 jam bulan ini.",
-    progress: "Masa melayari",
+    progress: "Masa melayari disahkan",
     invalid: "Masukkan nombor telefon mudah alih Malaysia yang sah.",
     deviceDuplicate: "App ini sudah menyertai cabutan bulan ini.",
     phoneDuplicate: "Nombor telefon DuitNow ini sudah menyertai cabutan bulan ini.",
@@ -48,27 +52,13 @@ const COPY = {
     sending: "发送中…",
     success: "资料已提交。中奖者由主办方决定，App 不会公布名单。",
     locked: "本月浏览满 30 小时后即可填写。",
-    progress: "本月浏览时间",
+    progress: "本月已核实浏览时间",
     invalid: "请填写有效的马来西亚手机号码。",
     deviceDuplicate: "这台 App 本月已经参加过，不能重复提交。",
     phoneDuplicate: "这个 DuitNow 手机号本月已经参加过，不能重复提交。",
     failed: "提交失败，请再试一次。",
   },
 } as const;
-
-function stableDeviceId(): string {
-  try {
-    const saved = localStorage.getItem(DEVICE_KEY) || "";
-    if (/^[A-Za-z0-9_-]{16,128}$/.test(saved)) return saved;
-  } catch { /* storage may be unavailable */ }
-
-  const generated = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-    ? crypto.randomUUID()
-    : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
-  const id = generated.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128);
-  try { localStorage.setItem(DEVICE_KEY, id); } catch { /* storage may be unavailable */ }
-  return id;
-}
 
 function validMalaysianMobile(value: string): boolean {
   const digits = value.replace(/\D/g, "");
@@ -86,7 +76,6 @@ export default function LuckyDrawEntryForm({ lang, dialog = false }: { lang: Lan
   const copy = COPY[lang];
   const browsingMinutes = useMonthlyBrowsingMinutes();
   const [installed, setInstalled] = useState(false);
-  const [deviceId, setDeviceId] = useState("");
   const [phone, setPhone] = useState("");
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState("");
@@ -95,7 +84,6 @@ export default function LuckyDrawEntryForm({ lang, dialog = false }: { lang: Lan
   useEffect(() => {
     if (!isCapacitorApp()) return;
     setInstalled(true);
-    setDeviceId(stableDeviceId());
   }, []);
 
   if (!installed) return null;
@@ -110,17 +98,15 @@ export default function LuckyDrawEntryForm({ lang, dialog = false }: { lang: Lan
       setMessage(copy.invalid);
       return;
     }
-    if (!deviceId) {
-      setMessage(copy.failed);
-      return;
-    }
-
     setSending(true);
     try {
+      await refreshLuckyDrawActivity();
+      const activityToken = luckyDrawActivityToken();
+      if (!activityToken) throw new Error("activity unavailable");
       const response = await fetch("/api/lucky-draw/entry", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ deviceId, phone, browsingMinutes, lang }),
+        body: JSON.stringify({ activityToken, phone, lang }),
       });
       const result = await response.json().catch(() => ({})) as { reason?: string };
       if (response.status === 409) {
@@ -130,6 +116,10 @@ export default function LuckyDrawEntryForm({ lang, dialog = false }: { lang: Lan
           setMessage(copy.deviceDuplicate);
           try { localStorage.setItem("mkt_lucky_entry_submitted_" + browsingMonthKey(), "1"); } catch { /* storage may be unavailable */ }
         }
+        return;
+      }
+      if (response.status === 403 && result.reason === "browsing time below 30 hours") {
+        setMessage(copy.locked);
         return;
       }
       if (!response.ok) throw new Error("HTTP " + response.status);

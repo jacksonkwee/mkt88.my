@@ -2,12 +2,16 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { getSnapshot } from "../../../lib/live-snapshot";
 import { pushConfigured } from "../../../lib/fcm";
 import { checkAndPush } from "../../../lib/push-notify";
-import { manualRefreshAuthorized } from "../../../lib/request-security.mjs";
+import { manualRefreshAuthorized, takeRateLimit } from "../../../lib/request-security.mjs";
 
 /** Pre-warmed snapshot of every result card (+ the two-draw games). */
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const limit = takeRateLimit(req, "home-live", 240, 60_000);
+  if (!limit.ok) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429, headers: { "retry-after": String(limit.retryAfter) } });
+  }
   const manual = req.nextUrl.searchParams.has("manual");
   if (manual && !manualRefreshAuthorized(req)) {
     return NextResponse.json({ error: "manual refresh not authorized" }, { status: 403 });

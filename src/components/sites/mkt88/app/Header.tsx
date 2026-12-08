@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ASSET_BASE } from "./site-paths";
 import { isCapacitorApp } from "../../../../lib/is-capacitor-app";
 import { navigateInApp } from "../../../../lib/app-navigation";
-import { tr, useLang } from "../../../../lib/i18n";
+import { LANG_LABEL, tr, useLang } from "../../../../lib/i18n";
 
 const logo = ASSET_BASE + "/logo-mkt88.webp?v=4";
 
@@ -16,15 +16,15 @@ const logo = ASSET_BASE + "/logo-mkt88.webp?v=4";
  * wraps on a narrow phone instead of collapsing.
  */
 const MENU = [
-  { href: "/draw-schedule", en: "Draw Schedule", zh: "开彩时间" },
-  { href: "/favourites", en: "Favourite Number", zh: "收藏号码" },
-  { href: "/number-history", en: "Number History", zh: "开彩记录" },
-  { href: "/dabogong", en: "大伯公", zh: "千字图" },
-  { href: "/statistics", en: "Hot Numbers", zh: "热门号码" },
-];
+  { href: "/draw-schedule", key: "menuDrawSchedule" },
+  { href: "/favourites", key: "menuFavourites" },
+  { href: "/number-history", key: "menuHistory" },
+  { href: "/dabogong", key: "menuDabogong" },
+  { href: "/statistics", key: "menuHot" },
+] as const;
 
 export default function Header() {
-  const [lang] = useLang();
+  const [lang, setLang] = useLang();
   return (
     <header className="sticky-top navbar-inverse">
       <nav className="navbar navbar-expand-lg navbar-light p-lg-0 py-1" style={{ position: "relative", zIndex: 2 }}>
@@ -40,7 +40,7 @@ export default function Header() {
             onClick={(event) => {
               if (!isCapacitorApp()) return;
               event.preventDefault();
-              const target = "/?appLaunch=" + Date.now();
+              const target = "/app?appLaunch=" + Date.now();
               navigateInApp(target);
             }}
           >
@@ -59,18 +59,38 @@ export default function Header() {
                 <Link
                   key={m.href}
                   href={m.href}
-                  /* English above, the red Chinese label under it: stacked the
-                     items are about half as wide, so all five fit the row
-                     without spilling past the edge of the page. */
                   /* minHeight 44: these five links are the menu you use all
                      evening, and at 43px they were a pixel under the size a
                      finger is meant to hit comfortably (measured 14 Oct 2026). */
-                  style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "5px 10px", borderRadius: 999, fontSize: 12.5, fontWeight: 700, color: "var(--j-ink)", textDecoration: "none", whiteSpace: "nowrap", lineHeight: 1.15 }}
+                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "5px 10px", borderRadius: 999, fontSize: 12.5, fontWeight: 700, color: "var(--j-ink)", textDecoration: "none", whiteSpace: "nowrap", lineHeight: 1.15 }}
                 >
-                  {m.en}
-                  <span style={{ background: "var(--brand)", color: "#ffffff", borderRadius: 6, padding: "1px 6px", marginTop: 3, fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>{m.zh}</span>
+                  {tr(m.key, lang)}
                 </Link>
               ))}
+              <div role="group" aria-label={tr("language", lang)} style={{ display: "inline-flex", alignItems: "center", gap: 2, paddingLeft: 4, marginLeft: 2, borderLeft: "1px solid var(--j-border-soft)" }}>
+                {(["en", "ms", "zh"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setLang(value)}
+                    aria-pressed={lang === value}
+                    style={{
+                      minWidth: 42,
+                      minHeight: 38,
+                      padding: "0 7px",
+                      border: 0,
+                      borderRadius: 999,
+                      background: lang === value ? "var(--brand)" : "transparent",
+                      color: lang === value ? "#fff" : "var(--j-ink)",
+                      fontSize: 11.5,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {LANG_LABEL[value]}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

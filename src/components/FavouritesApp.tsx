@@ -38,7 +38,7 @@ function scopeName(s: string, l: "en" | "ms" | "zh"): string {
 export default function FavouritesApp() {
   const [lang] = useLang();
   const params = useSearchParams();
-  const initial = (params.get("num") || "").replace(/\D/g, "").slice(0, 4);
+  const initial = (params?.get("num") || "").replace(/\D/g, "").slice(0, 4);
 
   const [input, setInput] = useState(initial);
   const [picked, setPicked] = useState<string[]>(initial.length === 4 ? [initial] : []);

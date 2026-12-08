@@ -46,7 +46,7 @@ public class MainActivity extends BridgeActivity {
   private AppUpdateManager appUpdateManager;
   private final Handler appHandler = new Handler(Looper.getMainLooper());
   private AdView bannerAd;
-  private static final String HOME_URL = "https://www.mkt88.my/";
+  private static final String HOME_URL = "https://www.mkt88.my/app";
   private boolean stalePageRecoveryStarted = false;
   private boolean homeClassRepairSent = false;
 
@@ -178,6 +178,7 @@ public class MainActivity extends BridgeActivity {
       + "}catch(e){return 'none';}})()";
   private static final String JS_GO_HOME =
       "(function(){try{window.__mktGoHome&&window.__mktGoHome();}catch(e){}})()";
+  private static final String APP_HOME_URL = "https://www.mkt88.my/app";
   private static final String JS_PAGE_STATE =
       "(function(){try{"
       + "var h=document.querySelector('.mkt-app-home');"
@@ -224,7 +225,9 @@ public class MainActivity extends BridgeActivity {
         } else {
           // No hooks yet (still loading, or an old cached copy). Go to the
           // first screen - back should never be what closes the app.
-          webView.evaluateJavascript("(function(){try{location.href='/';}catch(e){}})()", null);
+          webView.evaluateJavascript(
+              "(function(){try{location.href=" + org.json.JSONObject.quote(APP_HOME_URL) + ";}catch(e){}})()",
+              null);
         }
       });
     } catch (Exception ignored) {
@@ -316,12 +319,9 @@ public class MainActivity extends BridgeActivity {
     settings.setBuiltInZoomControls(false);
     settings.setDisplayZoomControls(false);
     settings.setMediaPlaybackRequiresUserGesture(true);
-    // Android's system font scale (Settings > Display > Font size) multiplies
-    // WebView text on top of our CSS. The result cards are fixed 5-column
-    // tables sized for 22-24px numbers, so a Large font setting pushes the
-    // numbers past the card and off the page. Pin web text to 100% - only the
-    // web content, the app's own chrome still follows the system setting.
-    settings.setTextZoom(100);
+    // Respect the phone's system text size. Result cards use responsive
+    // min-widths and horizontal table scrolling, so accessibility must win over
+    // forcing web text back to 100%.
 
     // Used by the website to disable AdSense inside the Android app and avoid
     // mixing web ads with the app's AdMob ads.

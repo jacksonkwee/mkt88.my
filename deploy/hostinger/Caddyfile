@@ -5,9 +5,16 @@
   }
 }
 
-mkt88.my, www.mkt88.my {
+mkt88.my {
+  redir https://www.mkt88.my{uri} permanent
+}
+
+www.mkt88.my {
   header Alt-Svc "clear"
   header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  request_body {
+    max_size 10MB
+  }
   # Android WebView can leave a gzip/chunked main document in the loading
   # state forever after a page navigation. The document proxy buffers HTML and
   # supplies an exact Content-Length; normal browsers keep their existing path.

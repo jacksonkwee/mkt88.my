@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import {
   firestoreDelete,
   firestoreGetFields,
+  firestoreGetFieldsSnapshot,
   firestorePutIfUnchanged,
   pushConfigured,
 } from "../../../../lib/fcm";
+import { verifyLuckyDrawActivityToken } from "../../../../lib/lucky-draw-activity.mjs";
 import {
   LUCKY_DRAW_MINIMUM_MINUTES,
   luckyDrawEntryId,
@@ -17,9 +19,8 @@ import { takeRateLimit } from "../../../../lib/request-security.mjs";
 export const dynamic = "force-dynamic";
 
 type EntryBody = {
-  deviceId?: string;
+  activityToken?: string;
   phone?: string;
-  browsingMinutes?: number;
   lang?: string;
 };
 
@@ -48,13 +49,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, reason: "bad json" }, { status: 400 });
   }
 
-  const deviceId = String(body.deviceId || "").trim();
-  if (!/^[A-Za-z0-9_-]{16,128}$/.test(deviceId)) {
-    return NextResponse.json({ ok: false, reason: "invalid device" }, { status: 400 });
+  const month = luckyDrawMonth();
+  const activity = verifyLuckyDrawActivityToken(body.activityToken, month);
+  if (!activity) {
+    return NextResponse.json({ ok: false, reason: "invalid activity token" }, { status: 401 });
   }
-
-  const browsingMinutes = Math.floor(Number(body.browsingMinutes));
-  if (!Number.isFinite(browsingMinutes) || browsingMinutes < LUCKY_DRAW_MINIMUM_MINUTES) {
+  const activityDoc = await firestoreGetFieldsSnapshot(
+    "luckyDrawActivity/" + month + "_" + activity.deviceHash.slice(0, 32),
+  );
+  const verifiedSeconds = Math.floor(Number(activityDoc?.fields.verifiedSeconds || 0));
+  if (verifiedSeconds < LUCKY_DRAW_MINIMUM_MINUTES * 60) {
     return NextResponse.json({ ok: false, reason: "browsing time below 30 hours" }, { status: 403 });
   }
 
@@ -63,9 +67,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, reason: "invalid DuitNow phone number" }, { status: 400 });
   }
 
-  const month = luckyDrawMonth();
   const lang = ["en", "ms", "zh"].includes(body.lang || "") ? body.lang! : "en";
-  const entryPath = "luckyDrawEntries/" + luckyDrawEntryId(month, deviceId);
+  const entryId = luckyDrawEntryId(month, activity.deviceHash);
+  const entryPath = "luckyDrawEntries/" + entryId;
   const phonePath = "luckyDrawPhoneEntries/" + luckyDrawPhoneId(month, phone);
 
   if (await firestoreGetFields(entryPath)) {
@@ -77,7 +81,7 @@ export async function POST(request: Request) {
 
   const reserved = await firestorePutIfUnchanged(phonePath, {
     month,
-    entryId: luckyDrawEntryId(month, deviceId),
+    entryId,
     createdAt: new Date().toISOString(),
   }, null);
   if (!reserved) {
@@ -90,7 +94,8 @@ export async function POST(request: Request) {
   const created = await firestorePutIfUnchanged(entryPath, {
     month,
     phone,
-    browsingMinutes: String(browsingMinutes),
+    browsingMinutes: String(Math.floor(verifiedSeconds / 60)),
+    verifiedSeconds: String(verifiedSeconds),
     lang,
     submittedAt: new Date().toISOString(),
     source: "app",

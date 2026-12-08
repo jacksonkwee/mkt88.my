@@ -33,6 +33,11 @@ const liveProxy = await readFile(new URL("../src/app/api/live/route.ts", import.
 assert.match(liveProxy, /text\/plain; charset=utf-8/);
 assert.doesNotMatch(liveProxy, /text\/html/);
 
+const luckyEntry = await readFile(new URL("../src/app/api/lucky-draw/entry/route.ts", import.meta.url), "utf8");
+assert.match(luckyEntry, /verifyLuckyDrawActivityToken/);
+assert.match(luckyEntry, /verifiedSeconds/);
+assert.doesNotMatch(luckyEntry, /browsingMinutes\?:\s*number|body\.browsingMinutes/);
+
 const key = "m".repeat(32);
 process.env.MANUAL_REFRESH_KEY = key;
 assert.equal(manualRefreshAuthorized(new Request("https://example.test", {

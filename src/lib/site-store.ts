@@ -6,7 +6,7 @@ export interface AdUnit { enabled: boolean; image: string; link: string; }
 export interface DirectAds { top: AdUnit; placeholder: { enabled: boolean; text: string; link: string }; }
 
 export interface SiteContent {
-  notice: { enabled: boolean; text: string; bg: string; color: string; fx: string };
+  notice: { enabled: boolean; text: string; bg: string; color: string; fx: string; startsAt: string; endsAt: string };
   copyright: string;
   /** The extra draw dates the operators announce, edited in /admin. */
   specialDraws: string[];
@@ -23,7 +23,7 @@ export interface SiteContent {
     primary: string;
     fontSize: number;
     logo: { src: string; size: number };
-    banner: { enabled: boolean; src: string };
+    banner: { enabled: boolean; src: string; startsAt: string; endsAt: string };
   };
   ads: {
     enabled: boolean;
@@ -56,7 +56,7 @@ const emptyUnit = (): AdUnit => ({ enabled: false, image: "", link: "" });
 export const DEFAULTS: SiteContent = {
   /* J's own tint for the announcement: the Bootstrap warning yellow was the one
      place on the site that still looked like a different product. */
-  notice: { enabled: false, text: "", bg: "#fff8e6", color: "#7a5b00", fx: "none" },
+  notice: { enabled: false, text: "", bg: "#fff8e6", color: "#7a5b00", fx: "none", startsAt: "", endsAt: "" },
   copyright: "Copyright © 2016 - 2026 mkt88.my. All Rights Reserved.",
   specialDraws: ["2026-10-27", "2026-12-29"],
   manual: {},
@@ -71,7 +71,7 @@ export const DEFAULTS: SiteContent = {
      * look wrong until a page switch re-painted it (reported 16 Oct 2026).
      */
     logo: { src: "", size: 56 },
-    banner: { enabled: false, src: "" },
+    banner: { enabled: false, src: "", startsAt: "", endsAt: "" },
   },
   ads: {
     enabled: false,

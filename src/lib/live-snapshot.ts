@@ -6,7 +6,6 @@ import { firestoreGet, firestorePut, firestorePutIfUnchanged, pushConfigured } f
 import { getFourDKingSnapshot, type FourDKingSnapshot } from "./fourdking";
 import { assertCardBindings } from "./card-contracts";
 import { GD_SOURCE_PRIORITY, mergeGrandDragonState } from "./grand-dragon-state.mjs";
-import { after } from "next/server";
 import { jackpotCardFields } from "./jackpot-feed";
 import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
@@ -1360,9 +1359,15 @@ async function refreshTotoLive(): Promise<void> {
 }
 
 /** Let the response go first, but keep the serverless function alive for the fetch. */
-function scheduleTotoLive(): void {
-  try { after(() => refreshTotoLive()); }
-  catch { void refreshTotoLive(); }
+async function scheduleTotoLive(): Promise<void> {
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    await refreshTotoLive();
+    return;
+  }
+  // The site is self-hosted on a long-running Next process. A detached promise
+  // is sufficient and avoids attaching request-scoped `after()` state to pages
+  // that are still statically rendered.
+  void refreshTotoLive();
 }
 
 /** Read one official 9lotto value by its DOM id (n1, n2, n3, nA...). */
@@ -2910,7 +2915,7 @@ export async function buildSnapshot(): Promise<Snapshot> {
    * are drawn, and the three top prizes only at the end - exactly the order
    * the card shows them in.
    */
-  scheduleTotoLive();
+  await scheduleTotoLive();
   const toto = totoCards(totoRes);
   const liveFour = totoLiveCache?.four;
   const officialFour = toto.four;
@@ -3668,14 +3673,18 @@ export async function buildSnapshot(): Promise<Snapshot> {
    * just changed state, and on those cycles it was putting a Firestore round
    * trip in front of the numbers - measured as part of every rebuild.
    */
-  try { after(() => flushSourceHealth()); } catch { void flushSourceHealth(); }
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    void flushSourceHealth();
+  }
   cache = snap;
   /*
    * Keep a copy of every settled board in the app's own history store. The
    * past-results page reads this copy first, so an unrelated results website
    * going down cannot erase the dates this app has already captured.
    */
-  try { after(() => archiveLiveSnapshot(snap)); } catch { void archiveLiveSnapshot(snap); }
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    void archiveLiveSnapshot(snap);
+  }
   return snap;
 }
 

@@ -680,6 +680,14 @@ export default function AdminDashboard() {
         <label style={{ display: "block", margin: "6px 0" }}>
           <input type="checkbox" checked={c.settings.banner.enabled} onChange={(e) => banner({ enabled: e.target.checked })} /> Show banner
         </label>
+        <div style={{ display: "flex", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
+          <label style={{ flex: "1 1 220px" }}>Starts
+            <input type="datetime-local" style={input} value={c.settings.banner.startsAt || ""} onChange={(e) => banner({ startsAt: e.target.value })} />
+          </label>
+          <label style={{ flex: "1 1 220px" }}>Ends
+            <input type="datetime-local" style={input} value={c.settings.banner.endsAt || ""} onChange={(e) => banner({ endsAt: e.target.value })} />
+          </label>
+        </div>
         {c.settings.banner.src ? (
           <div style={{ margin: "8px 0" }}>
             <img src={c.settings.banner.src} alt="banner" style={{ maxWidth: "100%", maxHeight: 90, background: "var(--j-border)", borderRadius: 6 }} />
@@ -696,6 +704,17 @@ export default function AdminDashboard() {
           <input type="checkbox" checked={c.notice.enabled} onChange={(e) => notice({ enabled: e.target.checked })} /> Show announcement
         </label>
         <textarea rows={2} style={input} value={c.notice.text} onChange={(e) => notice({ text: e.target.value })} placeholder="Announcement text" />
+        <div style={{ display: "flex", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
+          <label style={{ flex: "1 1 220px" }}>Starts
+            <input type="datetime-local" style={input} value={c.notice.startsAt || ""} onChange={(e) => notice({ startsAt: e.target.value })} />
+          </label>
+          <label style={{ flex: "1 1 220px" }}>Ends
+            <input type="datetime-local" style={input} value={c.notice.endsAt || ""} onChange={(e) => notice({ endsAt: e.target.value })} />
+          </label>
+        </div>
+        <p style={{ margin: "4px 0 8px", color: "var(--muted)" }}>
+          Leave a date empty for no limit. The bar hides automatically outside this window.
+        </p>
         <div style={{ display: "flex", gap: 12, marginTop: 8, flexWrap: "wrap" }}>
           <label>BG <input type="color" value={c.notice.bg} onChange={(e) => notice({ bg: e.target.value })} /></label>
           <label>Text <input type="color" value={c.notice.color} onChange={(e) => notice({ color: e.target.value })} /></label>

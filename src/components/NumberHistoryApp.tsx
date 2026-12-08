@@ -94,7 +94,7 @@ const isNum = (v: string) => /^\d{4}$/.test(v);
 export default function NumberHistoryApp() {
   const params = useSearchParams();
   const [lang] = useLang();
-  const initial = (params.get("num") || "").replace(/\D/g, "").slice(0, 4);
+  const initial = (params?.get("num") || "").replace(/\D/g, "").slice(0, 4);
 
   /**
    * A different example number every time the screen opens, so the hint never
@@ -401,7 +401,7 @@ export default function NumberHistoryApp() {
               <div>
                 {/* Count on the left, Favourite on the same line on the right. */}
                 <div style={{ padding: "8px 10px", borderBottom: "1px solid var(--j-border)", fontSize: 12, color: "var(--muted)", display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ flex: 1, minWidth: 0 }} aria-live="polite" aria-atomic="true">
                     {tr("nhShowing", lang)} {Math.min(filtered.length, shownRows)} {tr("nhOf", lang)} {filtered.length} {filtered.length === 1 ? tr("nhResultOne", lang) : tr("nhResultMany", lang)}
                     {regions.length ? " · " + regions.map((r) => tr(REGION_KEY[r] || "", lang)).join(" + ") : ""}
                     {prizes.length ? " · " + prizes.map((p) => tr(PRIZE_KEY[p] || "", lang)).join(" + ") : ""}
@@ -414,10 +414,12 @@ export default function NumberHistoryApp() {
                     </Link>
                   ) : null}
                 </div>
+                <ul role="list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
                 {filtered.slice(0, shownRows).map((m, i) => {
                   const fav = isFav(m.num);
+                  const label = [m.game, shortDate(m.date), m.num, prizeShort(m.prize, lang)].join(", ");
                   return (
-                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 7, padding: "9px 10px", borderBottom: "1px solid #f0f0f0", background: fav ? YELLOW : "#fff", whiteSpace: "nowrap" }}>
+                    <li key={i} aria-label={label} style={{ display: "flex", alignItems: "center", gap: 7, padding: "9px 10px", borderBottom: "1px solid #f0f0f0", background: fav ? YELLOW : "#fff", whiteSpace: "nowrap" }}>
                       <div style={{ width: 26, height: 26, borderRadius: 8, border: "1px solid var(--j-border-soft)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", background: "#fff", flexShrink: 0 }}>
                         {logoSrc(data, m.logo) ? <img loading="lazy" src={logoSrc(data, m.logo)} alt="" style={{ maxWidth: 22, maxHeight: 22 }} /> : <span style={{ fontSize: 12, color: "var(--muted)" }}>4D</span>}
                       </div>
@@ -425,9 +427,10 @@ export default function NumberHistoryApp() {
                       <span style={{ fontSize: 12, color: "var(--muted)", flexShrink: 0 }}>{shortDate(m.date)}</span>
                       <span style={{ fontWeight: 700, fontSize: 15, letterSpacing: 1, flexShrink: 0 }}>{m.num}</span>
                       <span style={{ fontSize: 12, fontWeight: 700, color: "#fff", background: PRIZE_COLORS[m.prize] || "#777", borderRadius: 10, padding: "2px 6px", flexShrink: 0 }}>{prizeShort(m.prize, lang)}</span>
-                    </div>
+                    </li>
                   );
                 })}
+                </ul>
                 {shownRows < filtered.length ? (
                   <div style={{ padding: 12, textAlign: "center", borderTop: "1px solid var(--j-border)", background: "#fff" }}>
                     <button

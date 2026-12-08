@@ -23,7 +23,7 @@ export default function AppTopBar({ titleKey }: { titleKey: string }) {
   const goHome = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!isCapacitorApp()) return;
     event.preventDefault();
-    const target = "/?appLaunch=" + Date.now();
+    const target = "/app?appLaunch=" + Date.now();
     navigateInApp(target);
   };
 

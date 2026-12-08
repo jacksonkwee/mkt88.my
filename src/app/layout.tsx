@@ -4,12 +4,8 @@ import NoticeBar from "../components/NoticeBar";
 import TopBanner from "../components/TopBanner";
 import SiteCustomizer from "../components/SiteCustomizer";
 import AppTools from "../components/AppTools";
-import AppHome from "../components/AppHome";
-import LiveSound from "../lib/LiveSound";
-import AppNotifications from "../components/AppNotifications";
-import ResultAlerts from "../components/ResultAlerts";
-import PushRegister from "../components/PushRegister";
-import LiveKnock from "../components/LiveKnock";
+import AppHomeGate from "../components/AppHomeGate";
+import AppRuntimeGate from "../components/AppRuntimeGate";
 import LiveHighlight from "../components/LiveHighlight";
 import { getSnapshotForRender } from "../lib/live-snapshot";
 import LiveSnapshotProvider, { type SnapValue } from "../components/LiveSnapshotProvider";
@@ -23,25 +19,35 @@ const ASSET = "/sites/mkt88/app";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.mkt88.my"),
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  title: "Live 4d results - Magnum, Damacai, Sportstoto, Perdana 4D",
-  description: "Real time 4d result. Live 4d updates Magnum 4D, Sports Toto, and DaMaCai 1+3D. Fast, Accurate, and Easy Access.",
+  title: "Live 4D Results Malaysia, Singapore & Cambodia | MKT88",
+  description: "Live Magnum, Da Ma Cai, Sports Toto, Singapore 4D, Sabah 88, Sandakan, Cash Sweep, Grand Dragon, Nine Lotto, Perdana and Lucky HariHari results, plus past draws and number history.",
+  applicationName: "MKT88 4D",
+  openGraph: {
+    type: "website",
+    siteName: "MKT88 4D",
+    url: "/",
+    title: "Live 4D Results Malaysia, Singapore & Cambodia | MKT88",
+    description: "Fast live 4D results, past draws, number history and draw tools for Malaysia, Singapore and Cambodia.",
+    images: [{ url: ASSET + "/logo-mkt88.webp?v=4", alt: "MKT88" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Live 4D Results | MKT88",
+    description: "Live 4D results, past draws and number history.",
+    images: [ASSET + "/logo-mkt88.webp?v=4"],
+  },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "恭喜发财", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "MKT88 4D", statusBarStyle: "default" },
   other: {
     "google-adsense-account": "ca-pub-3670692731712446",
   },
   icons: {
     icon: [
       { url: ASSET + "/favicon.ico", sizes: "any" },
-      { url: ASSET + "/wp-content/uploads/sites/3/2026/08/live4dresult-150x150.png", sizes: "32x32", type: "image/png" },
-      { url: ASSET + "/wp-content/uploads/sites/3/2026/08/live4dresult-300x300.png", sizes: "192x192", type: "image/png" },
+      { url: ASSET + "/mkt88-app-icon-512.png", sizes: "512x512", type: "image/png" },
     ],
     apple: [
-      { url: ASSET + "/icon_48x48.png", sizes: "48x48" },
-      { url: ASSET + "/icon_96x96.png", sizes: "96x96" },
-      { url: ASSET + "/icon_144x144.png", sizes: "144x144" },
-      { url: ASSET + "/icon_192x192.png", sizes: "192x192" },
-      { url: ASSET + "/wp-content/uploads/sites/3/2026/08/live4dresult-300x300.png" },
+      { url: ASSET + "/mkt88-app-icon-512.png", sizes: "180x180", type: "image/png" },
     ],
   },
 };
@@ -127,7 +133,7 @@ const BOOT_SCRIPT = `
     // hydrated - a plain link by then, which does a full page load - landed
     // on the game and this screen covered it again; that is why a tile needed
     // several taps before the page stayed up.
-    var __mktHome = __mktPath === '/' || __mktPath === '';
+    var __mktHome = __mktPath === '/' || __mktPath === '' || __mktPath === '/app';
     document.body.className += ' mkt-in-app' + (__mktHome && __mktPath.indexOf('/admin') !== 0 ? ' mkt-home-open' : '');
     /*
      * The WebView can change history without giving AppHome a new pathname
@@ -705,13 +711,25 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
        matching data-lang) before the first paint. */
     <html lang="en" suppressHydrationWarning>
       <body suppressHydrationWarning className="home wp-singular page-template-default page page-id-3 wp-theme-oldtheme-lottery-frontend d-flex flex-column aa-prefix-live4-">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "MKT88 4D",
+            url: "https://www.mkt88.my/",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: "https://www.mkt88.my/number-history?num={search_term_string}",
+              "query-input": "required name=search_term_string",
+            },
+          }).replace(/</g, "\\u003c") }}
+        />
         <script id="mkt-snapshot" type="application/json" dangerouslySetInnerHTML={{ __html: snapJson }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
-        {/* Everything the site normally shows. The app's first page hides this
-            while it is open, so no part of the results can show behind it. */}
-        {/* The first page comes first so the tiles can paint before the heavy
-            results markup behind them is parsed. */}
-        <AppHome />
+        {/* The App home is loaded only for the installed App and the dedicated
+            /app entry. Website visitors no longer receive its markup or chunk. */}
+        <AppHomeGate initialOpen />
         <div id="mkt-site">
           <LiveSnapshotProvider value={snapObj}>
             <NoticeBar />
@@ -722,12 +740,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <SiteCustomizer />
           <AppTools />
         </div>
-        <AppNotifications />
-      <ResultAlerts />
-      <PushRegister />
-      <LiveKnock />
+        <AppRuntimeGate />
       <LiveHighlight enabled />
-        <LiveSound />
       </body>
     </html>
   );

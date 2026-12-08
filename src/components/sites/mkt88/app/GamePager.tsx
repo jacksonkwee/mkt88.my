@@ -496,10 +496,10 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
               const props = Object.keys(values).length ? { ...overrides, values } : overrides;
               return / six-jp$| six-one$/.test(card.cardCls) ? (
                 <div key={card.id} className="mt-3">
-                  <LotteryCard card={card} {...props} hideLogo={hideLogos} />
+                  <LotteryCard card={card} {...props} hideLogo={hideLogos} copyAt={snap.at} />
                 </div>
               ) : (
-                <LotteryCard key={card.id} card={card} {...props} hideLogo={hideLogos} />
+                <LotteryCard key={card.id} card={card} {...props} hideLogo={hideLogos} copyAt={snap.at} />
               );
             });
           })()}
