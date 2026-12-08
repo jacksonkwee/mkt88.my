@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   issueLuckyDrawActivityToken,
+  legacyLuckyDrawActivitySeconds,
   luckyDrawDeviceHash,
   nextLuckyDrawActivity,
   verifyLuckyDrawActivityToken,
@@ -21,5 +22,8 @@ assert.equal(nextLuckyDrawActivity(0, 0, 1000, 108000), 0);
 assert.equal(nextLuckyDrawActivity(10, 1000, 31000, 108000), 40);
 assert.equal(nextLuckyDrawActivity(10, 1000, 1000000, 108000), 85);
 assert.equal(nextLuckyDrawActivity(108000, 1000, 31000, 108000), 108000);
+assert.equal(legacyLuckyDrawActivitySeconds(60, 108000), 3600);
+assert.equal(legacyLuckyDrawActivitySeconds(9999, 108000), 108000);
+assert.equal(legacyLuckyDrawActivitySeconds(-1, 108000), 0);
 
-console.log("Lucky draw activity: signed device token and server-side time checks passed.");
+console.log("Lucky draw activity: signed device token, legacy migration and server-side time checks passed.");

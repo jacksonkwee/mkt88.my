@@ -6,6 +6,8 @@ import { useLang } from "../lib/i18n";
 import { luckyDrawActivitySession } from "../lib/lucky-draw-client";
 
 const TOKEN_KEY = "mkt_lucky_activity_token";
+const LEGACY_STORAGE_KEY = "mkt_app_browsing_month";
+const LEGACY_MIGRATED_KEY = "mkt_lucky_legacy_migrated_month";
 const MONTH_ZONE = "Asia/Kuala_Lumpur";
 
 let timer: number | undefined;
@@ -45,6 +47,26 @@ function readToken(month: string): string {
   }
 }
 
+function pendingLegacyMinutes(month: string): number {
+  try {
+    if (localStorage.getItem(LEGACY_MIGRATED_KEY) === month) return 0;
+    const parsed = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || "null") as {
+      month?: string;
+      elapsedMs?: number;
+    } | null;
+    if (parsed?.month !== month || !Number.isFinite(parsed.elapsedMs)) return 0;
+    return Math.min(30 * 60, Math.max(0, Math.floor(Number(parsed.elapsedMs) / 60_000)));
+  } catch {
+    return 0;
+  }
+}
+
+function markLegacyMigrated(month: string): void {
+  try {
+    localStorage.setItem(LEGACY_MIGRATED_KEY, month);
+  } catch { /* storage may be unavailable in private mode */ }
+}
+
 function emit(): void {
   listeners.forEach((listener) => listener());
 }
@@ -54,12 +76,23 @@ async function syncActivity(heartbeat: boolean): Promise<void> {
   syncing = true;
   try {
     const month = monthKey();
+    const legacyMinutes = pendingLegacyMinutes(month);
     let saved = activeMonth === month ? token : readToken(month);
     if (!saved) {
-      const session = await luckyDrawActivitySession();
+      const session = await luckyDrawActivitySession(undefined, legacyMinutes);
       saveToken(month, session.token);
       activeMonth = month;
       verifiedMinutes = session.minutes;
+      if (legacyMinutes > 0) markLegacyMigrated(month);
+      emit();
+      return;
+    }
+    if (legacyMinutes > 0) {
+      const session = await luckyDrawActivitySession(saved, legacyMinutes);
+      saveToken(month, session.token);
+      activeMonth = month;
+      verifiedMinutes = session.minutes;
+      markLegacyMigrated(month);
       emit();
       return;
     }

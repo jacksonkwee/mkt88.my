@@ -54,3 +54,12 @@ export function nextLuckyDrawActivity(previousSeconds, lastSeenMs, nowMs, maximu
   const elapsed = previous > 0 ? Math.max(0, Math.min(nowMs - previous, LUCKY_ACTIVITY_HEARTBEAT_MAX_MS)) : 0;
   return Math.min(Math.max(0, Math.floor(maximumSeconds)), before + Math.floor(elapsed / 1000));
 }
+
+/**
+ * The previous client stored one month of usage locally. Migrate that value
+ * once for existing users, but never let it exceed the 30-hour campaign cap.
+ */
+export function legacyLuckyDrawActivitySeconds(legacyMinutes, maximumSeconds) {
+  const minutes = Math.max(0, Math.floor(Number(legacyMinutes) || 0));
+  return Math.min(Math.max(0, Math.floor(maximumSeconds)), minutes * 60);
+}

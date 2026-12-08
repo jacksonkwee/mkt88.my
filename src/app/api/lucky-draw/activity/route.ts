@@ -6,6 +6,7 @@ import {
 } from "../../../../lib/fcm";
 import {
   issueLuckyDrawActivityToken,
+  legacyLuckyDrawActivitySeconds,
   luckyDrawDeviceHash,
   nextLuckyDrawActivity,
   verifyLuckyDrawActivityToken,
@@ -21,6 +22,7 @@ export const dynamic = "force-dynamic";
 type ActivityBody = {
   deviceId?: string;
   token?: string;
+  legacyMinutes?: number;
 };
 
 function activityPath(month: string, deviceHash: string): string {
@@ -32,6 +34,31 @@ function reply(token: string, verifiedSeconds: number) {
     { ok: true, token, minutes: Math.floor(verifiedSeconds / 60) },
     { headers: { "Cache-Control": "no-store" } },
   );
+}
+
+async function mergeLegacyActivity(
+  path: string,
+  month: string,
+  deviceHash: string,
+  legacySeconds: number,
+): Promise<number | null> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current = await firestoreGetFieldsSnapshot(path);
+    const currentSeconds = Math.floor(Number(current?.fields.verifiedSeconds || 0));
+    if (current?.fields.legacyMigratedAt) return currentSeconds;
+    const verifiedSeconds = Math.max(currentSeconds, legacySeconds);
+    const now = Date.now();
+    const saved = await firestorePutIfUnchanged(path, {
+      ...(current?.fields || {}),
+      month,
+      deviceHash,
+      verifiedSeconds: String(verifiedSeconds),
+      legacySourceSeconds: String(legacySeconds),
+      legacyMigratedAt: new Date(now).toISOString(),
+    }, current?.updateTime || null);
+    if (saved) return verifiedSeconds;
+  }
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -89,12 +116,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, reason: "activity signing unavailable" }, { status: 503 });
   }
 
+  const path = activityPath(month, deviceHash);
+  const legacySeconds = legacyLuckyDrawActivitySeconds(
+    body.legacyMinutes,
+    LUCKY_DRAW_MINIMUM_MINUTES * 60,
+  );
+  if (legacySeconds > 0) {
+    const migrated = await mergeLegacyActivity(path, month, deviceHash, legacySeconds);
+    if (migrated === null) {
+      return NextResponse.json({ ok: false, reason: "storage unavailable" }, { status: 503 });
+    }
+    return reply(token, migrated);
+  }
+
   if (!suppliedToken) {
-    const current = await firestoreGetFieldsSnapshot(activityPath(month, deviceHash));
+    const current = await firestoreGetFieldsSnapshot(path);
     return reply(token, Math.floor(Number(current?.fields.verifiedSeconds || 0)));
   }
 
-  const path = activityPath(month, deviceHash);
   for (let attempt = 0; attempt < 3; attempt++) {
     const current = await firestoreGetFieldsSnapshot(path);
     const now = Date.now();

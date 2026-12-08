@@ -25,14 +25,20 @@ export function luckyDrawDeviceId(): string {
   return id;
 }
 
-export async function luckyDrawActivitySession(token?: string): Promise<LuckyDrawActivitySession> {
+export async function luckyDrawActivitySession(
+  token?: string,
+  legacyMinutes = 0,
+): Promise<LuckyDrawActivitySession> {
+  const payload = token
+    ? { token, ...(legacyMinutes > 0 ? { legacyMinutes } : {}) }
+    : { deviceId: luckyDrawDeviceId(), ...(legacyMinutes > 0 ? { legacyMinutes } : {}) };
   const response = await fetch("/api/lucky-draw/activity", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       "x-mkt88-app": "1",
     },
-    body: JSON.stringify(token ? { token } : { deviceId: luckyDrawDeviceId() }),
+    body: JSON.stringify(payload),
     cache: "no-store",
   });
   const result = await response.json().catch(() => ({})) as {
