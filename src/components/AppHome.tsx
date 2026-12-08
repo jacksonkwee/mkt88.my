@@ -11,7 +11,7 @@ import { useLang, tr, LANG_LABEL } from "../lib/i18n";
 import { RESULT_ALERT_KEY } from "./ResultAlerts";
 import NoticeBar from "./NoticeBar";
 import { gamePagerIndex } from "./sites/mkt88/app/game-order";
-import { browsingMonthKey, useMonthlyBrowsingMinutes } from "./MonthlyBrowsingTime";
+import MonthlyBrowsingTime, { browsingMonthKey, useMonthlyBrowsingMinutes } from "./MonthlyBrowsingTime";
 import LuckyDrawAlert from "./LuckyDrawAlert";
 import LuckyDrawEntryDialog from "./LuckyDrawEntryDialog";
 import FavouriteHomeSummary from "./FavouriteHomeSummary";
@@ -488,6 +488,7 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
         </div>
 
         <FavouriteHomeSummary />
+        <MonthlyBrowsingTime />
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
           {games.map((t) => (
