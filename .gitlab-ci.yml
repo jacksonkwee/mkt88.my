@@ -29,7 +29,7 @@ workflow:
     - when: never
 
 live-pages:
-  image: node:20
+  image: node:22
   timeout: 12m
   interruptible: true
   rules:
@@ -40,7 +40,7 @@ live-pages:
     - node scripts/check-live-pages.mjs --expect-commit "$CI_COMMIT_SHA"
 
 alert-test:
-  image: node:20
+  image: node:22
   timeout: 3m
   rules:
     - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -49,7 +49,7 @@ alert-test:
     - node scripts/check-live-pages.mjs --test-alert
 
 number-history:
-  image: node:20
+  image: node:22
   timeout: 30m
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"

@@ -20,8 +20,8 @@ live results and Google AdSense working permanently.
 2. In hPanel, find your VPS IP.
 3. Point domain DNS:  A record  @  ->  VPS_IP   (and www -> VPS_IP)
 4. Connect to VPS (hPanel terminal or SSH/PuTTY).
-5. Install Node 20+:
-   curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt-get install -y nodejs
+5. Install Node 22.12+:
+   curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs
 6. Install pnpm:   sudo npm i -g pnpm
 7. Copy the project to the server:
    - easiest: zip project (excluding node_modules & .next) and upload via SFTP, then unzip
