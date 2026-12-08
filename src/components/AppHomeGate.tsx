@@ -25,14 +25,15 @@ function appHomePath(): boolean {
  * is imported only after the WebView identifies itself and lands on /app (or the
  * legacy root URL still used by installed builds).
  */
-export default function AppHomeGate({ initialOpen = false }: { initialOpen?: boolean }) {
+export default function AppHomeGate({ initialOpen = false, entry = false }: { initialOpen?: boolean; entry?: boolean }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
     const appHome = isCapacitorApp() && appHomePath();
     setShow(appHome);
+    document.body.classList.toggle("mkt-app-browser", entry && !appHome);
     if (!appHome) document.body.classList.remove("mkt-app-ready");
-  }, []);
+  }, [entry]);
 
   useEffect(() => {
     if (show) document.body.classList.add("mkt-app-ready");
@@ -41,7 +42,7 @@ export default function AppHomeGate({ initialOpen = false }: { initialOpen?: boo
 
   return (
     <>
-      <div className="mkt-app-splash" aria-hidden={show}>
+      <div className={`mkt-app-splash${entry ? " mkt-app-splash-entry" : ""}`} aria-hidden={show}>
         <img src="/sites/mkt88/app/logo-mkt88.webp?v=4" alt="" />
       </div>
       {show ? <AppHome initialOpen={initialOpen} /> : null}

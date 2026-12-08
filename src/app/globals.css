@@ -883,6 +883,17 @@ body.mkt-in-app.mkt-home-open .mkt-app-splash {
 }
 .mkt-app-splash img { width: min(72vw, 300px); height: auto; }
 body.mkt-app-ready .mkt-app-splash { display: none !important; }
+.mkt-app-splash.mkt-app-splash-entry {
+  display: flex !important;
+  position: fixed;
+  inset: 0;
+  z-index: 100049;
+  align-items: center;
+  justify-content: center;
+  background: #f6f7f9;
+}
+body.mkt-app-browser .mkt-app-splash-entry { display: none !important; }
+body:not(.mkt-app-browser) .mkt-app-web-fallback { visibility: hidden; }
 
 /* ------------------------------------------------------------------ *
  * mkt-btn-system - app buttons

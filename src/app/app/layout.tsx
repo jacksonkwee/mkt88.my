@@ -4,7 +4,7 @@ import AppRuntimeGate from "../../components/AppRuntimeGate";
 export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <>
-      <AppHomeGate initialOpen />
+      <AppHomeGate initialOpen entry />
       {children}
       <AppRuntimeGate />
     </>
