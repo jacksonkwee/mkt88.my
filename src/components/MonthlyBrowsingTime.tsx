@@ -176,38 +176,59 @@ export default function MonthlyBrowsingTime() {
 
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
+  const targetMinutes = 30 * 60;
+  const progress = Math.min(100, totalMinutes / targetMinutes * 100);
+  const radius = 30;
+  const circumference = 2 * Math.PI * radius;
   const label =
     lang === "zh" ? "本月已核实使用时间" :
     lang === "ms" ? "Masa penggunaan disahkan bulan ini" :
     "Verified use this month";
   return (
     <div
-      role="status"
-      aria-label={`${label}: ${hours}h ${minutes}m`}
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={targetMinutes}
+      aria-valuenow={Math.min(targetMinutes, totalMinutes)}
+      aria-valuetext={lang === "zh" ? `${hours} 小时 ${minutes} 分钟，共 30 小时` : lang === "ms" ? `${hours} jam ${minutes} minit daripada 30 jam` : `${hours} hours ${minutes} minutes of 30 hours`}
       title={label}
       style={{
         width: "100%",
         height: "100%",
         minHeight: 84,
         display: "flex",
-        flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
-        padding: "8px 6px",
+        padding: 5,
         borderRadius: 16,
         border: "1px solid var(--j-border-soft, #dedede)",
         background: "#fff",
         color: "var(--brand, #cc0000)",
-        fontSize: 22,
-        fontWeight: 900,
-        lineHeight: 1,
-        fontVariantNumeric: "tabular-nums",
         pointerEvents: "none",
       }}
     >
-      <span>{String(hours).padStart(2, "0")}<small style={{ fontSize: 11, marginLeft: 2 }}>H</small></span>
-      <span>{String(minutes).padStart(2, "0")}<small style={{ fontSize: 11, marginLeft: 2 }}>M</small></span>
+      <div style={{ position: "relative", width: 74, height: 74 }}>
+        <svg aria-hidden="true" viewBox="0 0 74 74" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+          <circle cx="37" cy="37" r={radius} fill="none" stroke="#e8eaed" strokeWidth="5" />
+          <circle
+            cx="37"
+            cy="37"
+            r={radius}
+            fill="none"
+            stroke="var(--brand, #cc0000)"
+            strokeWidth="5"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - progress / 100)}
+            transform="rotate(-90 37 37)"
+          />
+        </svg>
+        <div style={{ position: "absolute", inset: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+          <span style={{ fontSize: 17, fontWeight: 900 }}>{String(hours).padStart(2, "0")}<small style={{ fontSize: 9, marginLeft: 1 }}>H</small></span>
+          <span style={{ marginTop: 3, fontSize: 17, fontWeight: 900 }}>{String(minutes).padStart(2, "0")}<small style={{ fontSize: 9, marginLeft: 1 }}>M</small></span>
+        </div>
+      </div>
     </div>
   );
 }
