@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-08",
+ "generated": "2026-12-09",
  "games": [
   {
    "key": "magnum",
@@ -922,10 +922,10 @@
    "key": "granddragon",
    "name": "Grand Dragon 4D",
    "zh": "豪龙",
-   "draws": 1700,
+   "draws": 1706,
    "from": "2020-06-12",
-   "to": "2026-12-07",
-   "totalAppearances": 39059,
+   "to": "2026-12-08",
+   "totalAppearances": 39197,
    "hot": [
     {
      "num": "2207",
@@ -964,6 +964,12 @@
      "last": "2026-11-16"
     },
     {
+     "num": "0226",
+     "count": 11,
+     "first": 0,
+     "last": "2026-12-06"
+    },
+    {
      "num": "1097",
      "count": 11,
      "first": 0,
@@ -974,6 +980,12 @@
      "count": 11,
      "first": 0,
      "last": "2026-08-02"
+    },
+    {
+     "num": "2906",
+     "count": 11,
+     "first": 1,
+     "last": "2026-11-29"
     },
     {
      "num": "3027",
@@ -1034,18 +1046,6 @@
      "count": 11,
      "first": 1,
      "last": "2026-11-17"
-    },
-    {
-     "num": "0141",
-     "count": 10,
-     "first": 0,
-     "last": "2026-08-05"
-    },
-    {
-     "num": "0226",
-     "count": 10,
-     "first": 0,
-     "last": "2026-09-05"
     }
    ]
   },
@@ -1053,10 +1053,10 @@
    "key": "ninelotto",
    "name": "Nine Lotto 4D",
    "zh": "九彩票",
-   "draws": 1437,
+   "draws": 1438,
    "from": "2023-01-01",
-   "to": "2026-12-07",
-   "totalAppearances": 33042,
+   "to": "2026-12-08",
+   "totalAppearances": 33065,
    "hot": [
     {
      "num": "9976",
@@ -1315,10 +1315,10 @@
    "key": "lucky",
    "name": "Lucky HariHari 4D",
    "zh": "天天好运",
-   "draws": 2339,
+   "draws": 2341,
    "from": "2021-09-14",
-   "to": "2026-12-07",
-   "totalAppearances": 53806,
+   "to": "2026-12-08",
+   "totalAppearances": 53852,
    "hot": [
     {
      "num": "3601",
