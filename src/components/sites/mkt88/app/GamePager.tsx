@@ -276,6 +276,7 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
   const start = useRef<{ x: number; y: number } | null>(null);
   const horizontalCard = useRef<HTMLElement | null>(null);
   const horizontalCardLeft = useRef(0);
+  const settleTimer = useRef<number | null>(null);
   const lastIdx = useRef(-1);
   const dispatchIdx = (el: HTMLDivElement) => {
     const idx = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
@@ -336,9 +337,22 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
     ro?.observe(el);
     let raf = 0;
+    const settle = () => {
+      const width = el.clientWidth;
+      if (!width) return;
+      const target = Math.round(el.scrollLeft / width) * width;
+      if (Math.abs(el.scrollLeft - target) > 1) {
+        el.scrollTo({ left: target, behavior: "smooth" });
+      }
+    };
     const onScroll = () => {
       if (raf) return;
-      raf = requestAnimationFrame(() => { raf = 0; dispatchIdx(el); });
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        dispatchIdx(el);
+        if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
+        settleTimer.current = window.setTimeout(settle, 160);
+      });
     };
     el.addEventListener("scroll", onScroll);
     return () => {
@@ -347,6 +361,7 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
       ro?.disconnect();
       el.removeEventListener("scroll", onScroll);
       if (raf) cancelAnimationFrame(raf);
+      if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -436,7 +451,10 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     if (Math.abs(dx) < 40 || Math.abs(dy) > Math.abs(dx)) return;
     const el = track.current;
     if (!el) return;
-    el.scrollBy({ left: dx < 0 ? el.clientWidth : -el.clientWidth, behavior: "smooth" });
+    const width = Math.max(1, el.clientWidth);
+    const current = Math.round(el.scrollLeft / width);
+    const next = Math.max(0, Math.min(pages.length - 1, current + (dx < 0 ? 1 : -1)));
+    el.scrollTo({ left: next * width, behavior: "smooth" });
   };
   useEffect(() => {
     const el = track.current;

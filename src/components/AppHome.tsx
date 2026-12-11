@@ -125,6 +125,7 @@ type WakeLockSentinelLike = { release: () => Promise<void>; released?: boolean }
 type NavigatorWithWakeLock = Navigator & {
   wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> };
 };
+type NativeScreenBridge = { setKeepScreenOn?: (on: boolean) => void };
 
 /**
  * The app's first screen: a tile grid of the 11 games plus the shortcuts people
@@ -351,6 +352,12 @@ export default function AppHome({ initialOpen = false }: { initialOpen?: boolean
       } catch { /* unsupported or denied - the app still works */ }
     };
     const onVis = () => { if (keepOn && document.visibilityState === "visible") void acquire(); };
+
+    // Android WebView does not reliably expose the Wake Lock API. Keep the
+    // native window flag in step with the same saved preference as a fallback.
+    try {
+      (window as Window & { mktNative?: NativeScreenBridge }).mktNative?.setKeepScreenOn?.(keepOn);
+    } catch { /* older app shell */ }
 
     if (keepOn) {
       void acquire();

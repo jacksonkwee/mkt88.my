@@ -10,6 +10,7 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebResourceRequest;
@@ -105,6 +106,9 @@ public class MainActivity extends BridgeActivity {
     splashScreen.setKeepOnScreenCondition(() -> !webViewReady);
 
     super.onCreate(savedInstanceState);
+    // The app's original default: keep the display awake while MKT88 is open.
+    // The Settings switch can clear this through the web/native bridge.
+    applyKeepScreenOn(true);
     showSplashBackground();
     configureWebView();
     loadFreshHome();
@@ -259,6 +263,15 @@ public class MainActivity extends BridgeActivity {
     View root = findViewById(android.R.id.content);
     if (root != null) {
       root.setBackgroundColor(getColor(R.color.splashBackground));
+    }
+  }
+
+  /** Hold or release the Android window flag used by the Keep screen on setting. */
+  private void applyKeepScreenOn(boolean keepOn) {
+    if (keepOn) {
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    } else {
+      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
   }
 
@@ -539,6 +552,11 @@ public class MainActivity extends BridgeActivity {
     WebView webView = getBridge() != null ? getBridge().getWebView() : null;
     if (webView == null) return;
     webView.addJavascriptInterface(new Object() {
+      @android.webkit.JavascriptInterface
+      public void setKeepScreenOn(final boolean on) {
+        appHandler.post(() -> applyKeepScreenOn(on));
+      }
+
       /**
        * Open an ordinary app page through the shell.
        *

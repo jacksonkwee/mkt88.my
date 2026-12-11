@@ -31,20 +31,31 @@ export function browsingMonthKey(): string {
   return monthKey();
 }
 
-function saveToken(month: string, value: string): void {
+function saveToken(month: string, value: string, minutes: number): void {
+  verifiedMinutes = Math.max(0, Math.floor(minutes));
   token = value;
   try {
-    localStorage.setItem(TOKEN_KEY, JSON.stringify({ month, token: value }));
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({ month, token: value, minutes: verifiedMinutes }));
   } catch { /* storage may be unavailable in private mode */ }
 }
 
-function readToken(month: string): string {
+function readToken(month: string): { token: string; minutes: number } {
   try {
-    const parsed = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null") as { month?: string; token?: string } | null;
-    return parsed?.month === month && parsed.token ? parsed.token : "";
+    const parsed = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null") as {
+      month?: string;
+      token?: string;
+      minutes?: number;
+    } | null;
+    if (parsed?.month === month && parsed.token) {
+      return {
+        token: parsed.token,
+        minutes: Math.max(0, Math.floor(Number(parsed.minutes) || 0)),
+      };
+    }
   } catch {
-    return "";
+    /* replace broken storage below */
   }
+  return { token: "", minutes: 0 };
 }
 
 function pendingLegacyMinutes(month: string): number {
@@ -77,30 +88,34 @@ async function syncActivity(heartbeat: boolean): Promise<void> {
   try {
     const month = monthKey();
     const legacyMinutes = pendingLegacyMinutes(month);
-    let saved = activeMonth === month ? token : readToken(month);
+    const stored = activeMonth === month && token
+      ? { token, minutes: verifiedMinutes }
+      : readToken(month);
+    if (stored.minutes > 0) {
+      verifiedMinutes = stored.minutes;
+      emit();
+    }
+    const saved = stored.token;
     if (!saved) {
       const session = await luckyDrawActivitySession(undefined, legacyMinutes);
-      saveToken(month, session.token);
+      saveToken(month, session.token, session.minutes);
       activeMonth = month;
-      verifiedMinutes = session.minutes;
       if (legacyMinutes > 0) markLegacyMigrated(month);
       emit();
       return;
     }
     if (legacyMinutes > 0) {
       const session = await luckyDrawActivitySession(saved, legacyMinutes);
-      saveToken(month, session.token);
+      saveToken(month, session.token, session.minutes);
       activeMonth = month;
-      verifiedMinutes = session.minutes;
       markLegacyMigrated(month);
       emit();
       return;
     }
     if (heartbeat) {
       const session = await luckyDrawActivitySession(saved);
-      saveToken(month, session.token);
+      saveToken(month, session.token, session.minutes);
       activeMonth = month;
-      verifiedMinutes = session.minutes;
       emit();
     } else {
       token = saved;
