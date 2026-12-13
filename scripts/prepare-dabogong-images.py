@@ -4,7 +4,36 @@ import argparse
 import re
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
+
+
+def add_watermark(canvas: Image.Image) -> Image.Image:
+    overlay = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    font = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 22)
+    text = "MKT88.MY"
+    left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
+    text_width = right - left
+    text_height = bottom - top
+    padding_x = 10
+    padding_y = 5
+    margin = 12
+    x1 = canvas.width - margin - text_width - padding_x * 2
+    y1 = canvas.height - margin - text_height - padding_y * 2
+    x2 = canvas.width - margin
+    y2 = canvas.height - margin
+    draw.rounded_rectangle(
+        (x1, y1, x2, y2),
+        radius=8,
+        fill=(67, 28, 13, 188),
+    )
+    draw.text(
+        (x1 + padding_x, y1 + padding_y - top),
+        text,
+        font=font,
+        fill=(255, 244, 214, 242),
+    )
+    return Image.alpha_composite(canvas.convert("RGBA"), overlay).convert("RGB")
 
 
 def main() -> None:
@@ -41,6 +70,7 @@ def main() -> None:
                 image,
                 ((512 - image.width) // 2, (512 - image.height) // 2),
             )
+            canvas = add_watermark(canvas)
             canvas.save(
                 destination / f"{number}.webp",
                 "WEBP",
