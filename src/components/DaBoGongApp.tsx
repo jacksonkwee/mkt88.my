@@ -9,14 +9,12 @@ import AppTopBar from "./AppTopBar";
 
 const RED = "#cc0000";
 
-type Entry = { num: string; kind: string; keyword: string; meaning: string; malay?: string; image: string; found?: boolean };
+type Entry = { num: string; kind: string; keyword: string; meaning: string; malay?: string; found?: boolean };
 type Resp = Entry & { q?: string; matches?: Entry[] };
-
-/** 0 = direct CDN, 1 = our proxy, 2 = give up and draw a placeholder. */
-type ImgStage = 0 | 1 | 2;
 
 const isNumber = (v: string) => /^\d{3,4}$/.test(v);
 const historyHref = (num: string) => (num.length === 4 ? "/number-history?num=" + num : null);
+const DABOGONG_IMAGE = "/sites/mkt88/app/app-home/dabogong.png?v=3";
 
 export default function DaBoGongApp() {
   const params = useSearchParams();
@@ -32,7 +30,6 @@ export default function DaBoGongApp() {
   const [results, setResults] = useState<Entry[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [errKey, setErrKey] = useState("");
-  const [stage, setStage] = useState<Record<string, ImgStage>>({});
   const mounted = useRef(true);
   const reqId = useRef(0);
 
@@ -47,7 +44,9 @@ export default function DaBoGongApp() {
     const id = ++reqId.current;
     setLoading(true);
     setErrKey("");
-    const url = isNumber(q) ? "/api/dabogong?num=" + q : "/api/dabogong?q=" + encodeURIComponent(q);
+    const url = isNumber(q)
+      ? "/api/dabogong?v=2&num=" + q
+      : "/api/dabogong?v=2&q=" + encodeURIComponent(q);
     fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
@@ -70,31 +69,46 @@ export default function DaBoGongApp() {
     return () => window.clearTimeout(t);
   }, [text, look]);
 
-  /** The URL to try for this number at the current stage. */
-  const srcFor = (e: Entry) => {
-    const s = stage[e.num] ?? 0;
-    if (s === 1) return "/api/dabogong/img?u=" + encodeURIComponent(e.image) + "&r=1";
-    if (s === 2) return "";
-    return e.image;
-  };
-  const nextStage = (num: string) =>
-    setStage((m) => ({ ...m, [num]: ((m[num] ?? 0) + 1) as ImgStage }));
-
   const Picture = ({ e, size }: { e: Entry; size: number }) => {
-    const src = srcFor(e);
-    if (!src) {
-      return (
-        <div style={{ width: size, height: size, borderRadius: 12, border: "1px solid var(--j-border)", background: "#fff7e6", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-          <div style={{ fontSize: size > 60 ? 18 : 13, fontWeight: 700, color: "#cc0000", letterSpacing: 1 }}>{e.num}</div>
-          <div style={{ fontSize: 12, color: "var(--muted)" }}>{tr("dbgImage", lang)}</div>
-        </div>
-      );
-    }
+    const compact = size <= 80;
     return (
-      <img src={src} alt={e.keyword || e.num} referrerPolicy="no-referrer" loading="lazy"
-        onError={() => nextStage(e.num)}
-        onLoad={() => setStage((m) => (m[e.num] === 2 ? { ...m, [e.num]: 0 } : m))}
-        style={{ width: size, height: size, objectFit: "cover", borderRadius: 12, border: "1px solid var(--j-border)", background: "#fff", flexShrink: 0 }} />
+      <div
+        role="img"
+        aria-label={`${e.num} ${e.keyword}`}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: 12,
+          border: "1px solid #e6c979",
+          background: "linear-gradient(145deg, #fff8df 0%, #ffe5a3 100%)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+          overflow: "hidden",
+          boxSizing: "border-box",
+        }}
+      >
+        {compact ? (
+          <>
+            <div style={{ fontSize: 9, fontWeight: 800, color: "#8d3b00", letterSpacing: 0.4 }}>DABOGONG</div>
+            <div style={{ fontSize: e.num.length === 4 ? 15 : 18, fontWeight: 900, color: RED, letterSpacing: 1, lineHeight: 1.25 }}>{e.num}</div>
+          </>
+        ) : (
+          <>
+            <img
+              src={DABOGONG_IMAGE}
+              alt=""
+              width={Math.round(size * 0.42)}
+              height={Math.round(size * 0.42)}
+              style={{ objectFit: "contain" }}
+            />
+            <div style={{ marginTop: 6, fontSize: 34, fontWeight: 900, color: RED, letterSpacing: 5, lineHeight: 1 }}>{e.num}</div>
+            {e.keyword ? <div style={{ marginTop: 5, maxWidth: size - 24, fontSize: 14, fontWeight: 700, color: "#6b2d00", textAlign: "center" }}>{e.keyword}</div> : null}
+          </>
+        )}
+      </div>
     );
   };
 

@@ -139,7 +139,6 @@ export const STRINGS: Record<string, Row> = {
   dbgResultMany:   { en: "results for", ms: "hasil untuk", zh: "个结果" },
   dbgTapHistory:   { en: "tap a number for its Number History", ms: "ketik nombor untuk Sejarah Nombor", zh: "点号码看开彩记录" },
   dbgNoMatch:      { en: "No number found for that word.", ms: "Tiada nombor ditemui untuk perkataan itu.", zh: "找不到与这个词相关的号码。" },
-  dbgImage:        { en: "image", ms: "imej", zh: "图片" },
   dbgKind10k:      { en: "10,000-number chart", ms: "Carta 10,000 nombor", zh: "万字图" },
   dbgKind1k:       { en: "Tua Pek Kong 1,000-number chart", ms: "Carta 1,000 nombor Tua Pek Kong", zh: "大伯公千字图" },
 

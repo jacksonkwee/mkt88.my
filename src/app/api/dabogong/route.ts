@@ -14,16 +14,11 @@ type Entry = [string, string, string?];
 const DB = dict as unknown as { e: Record<string, Entry> };
 const BM = bm as unknown as Record<string, string>;
 
-function imageFor(num: string): string {
-  return num.length === 4
-    ? `https://repo2.4dmanager.net/wzt/${num}.jpg`
-    : `https://repo2.4dmanager.net/qzt/tpk/${num}.png`;
-}
 function kindFor(num: string): string {
   return num.length === 4 ? "万字图" : "大伯公千字图";
 }
 function row(num: string, e: Entry) {
-  return { num, kind: kindFor(num), keyword: e[0] || "", meaning: e[1] || "", malay: e[2] || "", image: imageFor(num) };
+  return { num, kind: kindFor(num), keyword: e[0] || "", meaning: e[1] || "", malay: e[2] || "" };
 }
 
 const hasCJK = (s: string) => /[\u3400-\u9fff]/.test(s);
@@ -36,7 +31,10 @@ export async function GET(req: NextRequest) {
   if (num) {
     if (!/^\d{3,4}$/.test(num)) return NextResponse.json({ error: "Enter a 3 or 4 digit number" }, { status: 400 });
     const e = DB.e[num];
-    return NextResponse.json({ ...(e ? row(num, e) : { num, kind: kindFor(num), keyword: "", meaning: "", malay: "", image: imageFor(num) }), found: Boolean(e) });
+    return NextResponse.json(
+      { ...(e ? row(num, e) : { num, kind: kindFor(num), keyword: "", meaning: "", malay: "" }), found: Boolean(e) },
+      { headers: { "cache-control": "no-store" } },
+    );
   }
 
   if (!q) return NextResponse.json({ error: "Type a number or a word" }, { status: 400 });
