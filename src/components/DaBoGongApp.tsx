@@ -72,7 +72,7 @@ export default function DaBoGongApp() {
   const Picture = ({ e, size }: { e: Entry; size: number }) => {
     const compact = size <= 80;
     if (e.image) {
-      return (
+      const image = (
         <img
           src={e.image}
           alt={e.keyword || e.num}
@@ -87,6 +87,29 @@ export default function DaBoGongApp() {
             flexShrink: 0,
           }}
         />
+      );
+      if (!compact) return image;
+      return (
+        <div style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
+          {image}
+          <span
+            style={{
+              position: "absolute",
+              right: 3,
+              bottom: 4,
+              borderRadius: 4,
+              background: "rgba(67,28,13,0.82)",
+              color: "#fff4d6",
+              fontSize: 6,
+              fontWeight: 800,
+              lineHeight: 1,
+              padding: "2px 3px",
+              pointerEvents: "none",
+            }}
+          >
+            MKT88.MY
+          </span>
+        </div>
       );
     }
     return (
