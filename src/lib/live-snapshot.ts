@@ -2225,13 +2225,14 @@ export async function buildSnapshot(): Promise<Snapshot> {
   // Only today's read counts. A host that has been blocked since yesterday must
   // not leave yesterday's board looking like this evening's answer.
   const gd = gdOfficial && gdOfficial.iso === today.iso ? gdOfficial : null;
-  const [home, east, sgTotoPage, sg, sgToto, feed, perToday, perYest, h15, h19, h15y, h19y, nineOfficial, sgLive4d, magnumToday, sabah88, cashSweep, stc4d, damacai, totoRes, sgStored, totoStored, gdSocket, jackpotFeed] = await Promise.all([
+  const [home, east, sgTotoPage, sg, sgToto, feed, check4dFeed, perToday, perYest, h15, h19, h15y, h19y, nineOfficial, sgLive4d, magnumToday, sabah88, cashSweep, stc4d, damacai, totoRes, sgStored, totoStored, gdSocket, jackpotFeed] = await Promise.all([
     source("Live4D home", get("https://live4dresult.net/"), null),
     source("Live4D East Malaysia", get("https://live4dresult.net/sabah-sarawak-4d-results/"), null),
     source("Live4D Singapore", get("https://live4dresult.net/singapore-4d-results/"), null),
     source("Singapore Pools 4D", get("https://www.singaporepools.com.sg/DataFileArchive/Lottery/Output/fourd_result_top_draws_en.html?v=" + singaporeArchiveVersion()), null),
     source("Singapore Pools Toto", get("https://www.singaporepools.com.sg/DataFileArchive/Lottery/Output/toto_result_top_draws_en.html?v=" + singaporeArchiveVersion()), null),
     source("live4d2u feed", get("https://www.live4d2u.net/liveosx.json?ts=" + Date.now(), true), null),
+    source("check4d feed", get("https://www.check4d.org/liveosx.json?ts=" + Date.now(), true), null),
     /*
      * Perdana's own page, asked directly. Measured on 15 Oct 2026 the server
      * gets it in about two seconds, so the old 2.5s cap - set when this host was
@@ -2270,6 +2271,7 @@ export async function buildSnapshot(): Promise<Snapshot> {
   const sgOfficial = parseSingapore(sg);
   const sgTotoOfficial = parseSingaporeToto(sgToto);
   const liveCards = parseLiveFeed(feed);
+  const checkCards = parseLiveFeed(check4dFeed);
   const homeCards = parseCards(home);
   const eastCards = parseCards(east);
   const sgMirrorCards = parseCards(sgTotoPage);
@@ -2308,6 +2310,9 @@ export async function buildSnapshot(): Promise<Snapshot> {
     ...checkedFeed(sgOfficial, "Singapore Pools"),
     ...checkedFeed(liveCards, "live4d2u"),
   };
+  const checkSg = checkSource("check4d:table-11", "check4d Singapore", "table-11", checkCards["table-11"])
+    ? checkCards["table-11"]
+    : null;
   /*
    * Sports Toto: the mirror's copy is kept as the first writer, and the
    * operator's own API corrects it later in the same build when it answers.
@@ -2640,7 +2645,7 @@ export async function buildSnapshot(): Promise<Snapshot> {
   // Same-date priority: official Singapore Pools > live4d2u > the live stream >
   // the capture. A blank never replaces a number that is already known, so the
   // stream clearing itself cannot wipe a draw that is on screen.
-  const sgParts = ([capturedSg(), sgLive4d, liveCards["table-11"], sgOfficial["table-11"]] as (Record<string, string> | null)[])
+  const sgParts = ([capturedSg(), sgLive4d, liveCards["table-11"], checkSg, sgOfficial["table-11"]] as (Record<string, string> | null)[])
     .filter((b): b is Record<string, string> => !!b && freshSg(b));
   if (sgParts.length) {
     const isDashVal = (v: string) => /^----+$/.test(String(v || "").trim());
