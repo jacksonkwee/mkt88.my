@@ -92,7 +92,7 @@ export default function DaBoGongApp() {
       >
         {compact ? (
           <>
-            <div style={{ fontSize: 9, fontWeight: 800, color: "#8d3b00", letterSpacing: 0.4 }}>DABOGONG</div>
+            <div style={{ fontSize: 7, fontWeight: 800, color: "#8d3b00", letterSpacing: 0.2 }}>DABOGONG</div>
             <div style={{ fontSize: e.num.length === 4 ? 15 : 18, fontWeight: 900, color: RED, letterSpacing: 1, lineHeight: 1.25 }}>{e.num}</div>
           </>
         ) : (
