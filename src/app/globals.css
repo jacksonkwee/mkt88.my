@@ -1755,6 +1755,13 @@ body.mkt-in-app .mkt-past-filter-title {
   .card.outer-box td.lottery-number {
     font-size: 17px !important;
   }
+  /* Sabah 88's five-column grids had their own 14px override. On the phone
+     card that made Special and Consolation visibly smaller than every other
+     game, so match the shared 17px result size used by those pages. */
+  body.mkt-in-app .card.outer-box.table-10 table:nth-of-type(2) td.lottery-number,
+  body.mkt-in-app .card.outer-box.table-10 table:nth-of-type(3) td.lottery-number {
+    font-size: 17px !important;
+  }
   /*
    * Game pages open at 1st Prize. The compact rows keep the complete board
    * through Consolation visible on common 360x640 and 375x667 phones.
