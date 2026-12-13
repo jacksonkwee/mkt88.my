@@ -9,7 +9,7 @@ import AppTopBar from "./AppTopBar";
 
 const RED = "#cc0000";
 
-type Entry = { num: string; kind: string; keyword: string; meaning: string; malay?: string; found?: boolean };
+type Entry = { num: string; kind: string; keyword: string; meaning: string; malay?: string; image?: string; found?: boolean };
 type Resp = Entry & { q?: string; matches?: Entry[] };
 
 const isNumber = (v: string) => /^\d{3,4}$/.test(v);
@@ -45,8 +45,8 @@ export default function DaBoGongApp() {
     setLoading(true);
     setErrKey("");
     const url = isNumber(q)
-      ? "/api/dabogong?v=2&num=" + q
-      : "/api/dabogong?v=2&q=" + encodeURIComponent(q);
+      ? "/api/dabogong?v=3&num=" + q
+      : "/api/dabogong?v=3&q=" + encodeURIComponent(q);
     fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
@@ -71,6 +71,24 @@ export default function DaBoGongApp() {
 
   const Picture = ({ e, size }: { e: Entry; size: number }) => {
     const compact = size <= 80;
+    if (e.image) {
+      return (
+        <img
+          src={e.image}
+          alt={e.keyword || e.num}
+          loading="lazy"
+          style={{
+            width: size,
+            height: size,
+            objectFit: "contain",
+            borderRadius: 12,
+            border: "1px solid #e6c979",
+            background: "#f7f2e7",
+            flexShrink: 0,
+          }}
+        />
+      );
+    }
     return (
       <div
         role="img"

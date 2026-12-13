@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import dict from "../../../components/dabogong-dict.json";
 import bm from "../../../components/dabogong-bm.json";
+import ownedImages from "../../../components/dabogong-images.json";
 
 /**
  * 大伯公 千字图 / 万字图 look-up.
@@ -13,12 +14,20 @@ export const dynamic = "force-dynamic";
 type Entry = [string, string, string?];
 const DB = dict as unknown as { e: Record<string, Entry> };
 const BM = bm as unknown as Record<string, string>;
+const IMAGES = (ownedImages as unknown as { images: Record<string, string> }).images;
 
 function kindFor(num: string): string {
   return num.length === 4 ? "万字图" : "大伯公千字图";
 }
 function row(num: string, e: Entry) {
-  return { num, kind: kindFor(num), keyword: e[0] || "", meaning: e[1] || "", malay: e[2] || "" };
+  return {
+    num,
+    kind: kindFor(num),
+    keyword: e[0] || "",
+    meaning: e[1] || "",
+    malay: e[2] || "",
+    ...(IMAGES[num] ? { image: IMAGES[num] } : {}),
+  };
 }
 
 const hasCJK = (s: string) => /[\u3400-\u9fff]/.test(s);
