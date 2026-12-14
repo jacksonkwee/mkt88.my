@@ -497,6 +497,14 @@ td[data-id$="pool"], td[data-id$="grand"], td[data-id$="super"], td[data-id$="mi
    number is never shown while loading. */
 .live-pending { color: transparent !important; }
 .live-pending::after { content: "…"; color: #b9b9b9; }
+/*
+ * Some older Android WebViews can finish parsing a game page while their live
+ * sync fails. Never leave the result permanently blank: after the boot script's
+ * short grace period, reveal the server-rendered/existing value again.
+ */
+html.mkt-live-settled .live-pending { color: inherit !important; }
+html.mkt-live-settled td.live-pending { color: var(--j-ink) !important; }
+html.mkt-live-settled .live-pending::after { content: none; }
 
 
 

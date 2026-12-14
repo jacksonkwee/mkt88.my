@@ -677,6 +677,12 @@ const BOOT_SCRIPT = `
   // Fallback: if no snapshot arrives, still show the rows - blanked, never stale.
   setTimeout(revealJackpot, 6000);
   function pullAll(){ pull("/api/home-live", publish); pull("/api/cambodia-live", publish); }
+  /*
+   * Fail-safe for older Android WebViews and flaky mobile networks. If the
+   * client sync has not cleared a pending cell shortly after the page opens,
+   * reveal the server-rendered value instead of leaving the whole card blank.
+   */
+  window.setTimeout(function(){ document.documentElement.classList.add("mkt-live-settled"); }, 4500);
 })();
 `;
 
