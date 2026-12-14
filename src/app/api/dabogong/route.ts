@@ -15,7 +15,7 @@ type Entry = [string, string, string?];
 const DB = dict as unknown as { e: Record<string, Entry> };
 const BM = bm as unknown as Record<string, string>;
 const IMAGES = (ownedImages as unknown as { images: Record<string, string> }).images;
-const IMAGE_CACHE_VERSION = "20261214-1";
+const IMAGE_CACHE_VERSION = "20261214-2";
 
 function kindFor(num: string): string {
   return num.length === 4 ? "万字图" : "大伯公千字图";
