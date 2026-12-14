@@ -50,6 +50,11 @@ def main() -> None:
         default="public/sites/mkt88/app/dabogong-owned",
         help="Destination directory for optimized WebP files",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Reprocess files even when the destination is newer",
+    )
     args = parser.parse_args()
 
     source = Path(args.source)
@@ -62,6 +67,13 @@ def main() -> None:
         if not match:
             continue
         number = match.group(1)
+        destination_path = destination / f"{number}.webp"
+        if (
+            not args.force
+            and destination_path.exists()
+            and destination_path.stat().st_mtime >= path.stat().st_mtime
+        ):
+            continue
         with Image.open(path) as image:
             image = image.convert("RGB")
             image.thumbnail((512, 512), Image.Resampling.LANCZOS)
@@ -72,7 +84,7 @@ def main() -> None:
             )
             canvas = add_watermark(canvas)
             canvas.save(
-                destination / f"{number}.webp",
+                destination_path,
                 "WEBP",
                 quality=82,
                 method=6,
