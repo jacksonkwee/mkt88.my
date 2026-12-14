@@ -127,6 +127,28 @@ function scrollToFirstPrize(track: HTMLDivElement, index: number, behavior: Scro
   }
 }
 
+/** A slide's real horizontal start inside the flex track. */
+function slideStart(track: HTMLDivElement, index: number): number {
+  const first = track.children[0] as HTMLElement | undefined;
+  const slide = track.children[index] as HTMLElement | undefined;
+  if (!first || !slide) return index * track.clientWidth;
+  return slide.offsetLeft - first.offsetLeft;
+}
+
+/** Which slide is actually nearest the current scroll position. */
+function nearestSlideIndex(track: HTMLDivElement): number {
+  let nearest = 0;
+  let distance = Infinity;
+  for (let i = 0; i < track.children.length; i++) {
+    const next = Math.abs(slideStart(track, i) - track.scrollLeft);
+    if (next < distance) {
+      distance = next;
+      nearest = i;
+    }
+  }
+  return nearest;
+}
+
 export default function GamePager({ initialIndex = 0, name, snap: serverSnap, showPast, hideLogos }: {
   initialIndex?: number;
   name?: string;
@@ -279,7 +301,7 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
   const settleTimer = useRef<number | null>(null);
   const lastIdx = useRef(-1);
   const dispatchIdx = (el: HTMLDivElement) => {
-    const idx = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+    const idx = nearestSlideIndex(el);
     const previous = activeIndexRef.current;
     if (idx !== previous) {
       for (let i = 0; i < el.children.length; i++) {
@@ -302,7 +324,7 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
   /** Move the swipe track to a slide without a reload (used by the game icons). */
   const goToIndex = (el: HTMLDivElement, i: number) => {
     const max = Math.max(0, pages.length - 1);
-    el.scrollLeft = Math.max(0, Math.min(i, max)) * el.clientWidth;
+    el.scrollLeft = slideStart(el, Math.max(0, Math.min(i, max)));
     dispatchIdx(el);
   };
   useEffect(() => {
@@ -325,7 +347,7 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
       if (el.getClientRects().length === 0 || el.clientWidth === 0) return false;
       if (el.clientWidth !== placedWidth) {
         placedWidth = el.clientWidth;
-        el.scrollLeft = Math.max(0, Math.min(idx, pages.length - 1)) * el.clientWidth;
+        el.scrollLeft = slideStart(el, Math.max(0, Math.min(idx, pages.length - 1)));
       }
       dispatchIdx(el);
       return true;
@@ -338,9 +360,8 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     ro?.observe(el);
     let raf = 0;
     const settle = () => {
-      const width = el.clientWidth;
-      if (!width) return;
-      const target = Math.round(el.scrollLeft / width) * width;
+      if (!el.clientWidth) return;
+      const target = slideStart(el, nearestSlideIndex(el));
       if (Math.abs(el.scrollLeft - target) > 1) {
         el.scrollTo({ left: target, behavior: "smooth" });
       }
@@ -382,7 +403,7 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     let timer = 0;
     const put = () => {
       if (!el.getClientRects().length || !el.clientWidth) return false;
-      const want = Math.max(0, Math.min(idx, pages.length - 1)) * el.clientWidth;
+      const want = slideStart(el, Math.max(0, Math.min(idx, pages.length - 1)));
       if (Math.abs(el.scrollLeft - want) > 2) el.scrollLeft = want;
       dispatchIdx(el);
       return true;
@@ -451,10 +472,9 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
     if (Math.abs(dx) < 40 || Math.abs(dy) > Math.abs(dx)) return;
     const el = track.current;
     if (!el) return;
-    const width = Math.max(1, el.clientWidth);
-    const current = Math.round(el.scrollLeft / width);
+    const current = nearestSlideIndex(el);
     const next = Math.max(0, Math.min(pages.length - 1, current + (dx < 0 ? 1 : -1)));
-    el.scrollTo({ left: next * width, behavior: "smooth" });
+    el.scrollTo({ left: slideStart(el, next), behavior: "smooth" });
   };
   useEffect(() => {
     const el = track.current;
@@ -518,7 +538,7 @@ export default function GamePager({ initialIndex = 0, name, snap: serverSnap, sh
       onTouchCancel={() => { start.current = null; horizontalCard.current = null; }}
       style={{ display: "flex", overflowX: "auto", overflowY: "hidden", scrollSnapType: "none", overscrollBehaviorX: "contain", touchAction: "pan-y", WebkitOverflowScrolling: "touch", alignItems: "flex-start" }}>
       {pages.map((pg, i) => (
-        <div key={pg.title} className="mkt-past-scope" style={{ flex: "0 0 100%", padding: "4px 2px 24px" }}>
+        <div key={pg.title} className="mkt-past-scope" style={{ flex: "0 0 100%", width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box", padding: "4px 2px 24px" }}>
           {(!ready && i !== idx) || (ready && Math.abs(i - activeIndex) > 1) ? null : (
           <>
           {showPast && pg.slug ? (
