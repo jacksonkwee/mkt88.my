@@ -198,7 +198,7 @@ export default function NumberHistoryApp() {
     if (!primary) { setDabo(null); return; }
     let alive = true;
     setDaboBad(false);
-    fetch("/api/dabogong?num=" + primary, { cache: "no-store" })
+    fetch("/api/dabogong?v=4&num=" + primary, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (alive && j && !j.error) setDabo(j); })
       .catch(() => { if (alive) setDabo(null); });

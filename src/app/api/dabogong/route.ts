@@ -15,18 +15,20 @@ type Entry = [string, string, string?];
 const DB = dict as unknown as { e: Record<string, Entry> };
 const BM = bm as unknown as Record<string, string>;
 const IMAGES = (ownedImages as unknown as { images: Record<string, string> }).images;
+const IMAGE_CACHE_VERSION = "20261214-1";
 
 function kindFor(num: string): string {
   return num.length === 4 ? "万字图" : "大伯公千字图";
 }
 function row(num: string, e: Entry) {
+  const image = IMAGES[num];
   return {
     num,
     kind: kindFor(num),
     keyword: e[0] || "",
     meaning: e[1] || "",
     malay: e[2] || "",
-    ...(IMAGES[num] ? { image: IMAGES[num] } : {}),
+    ...(image ? { image: `${image}?v=${IMAGE_CACHE_VERSION}` } : {}),
   };
 }
 

@@ -45,8 +45,8 @@ export default function DaBoGongApp() {
     setLoading(true);
     setErrKey("");
     const url = isNumber(q)
-      ? "/api/dabogong?v=3&num=" + q
-      : "/api/dabogong?v=3&q=" + encodeURIComponent(q);
+      ? "/api/dabogong?v=4&num=" + q
+      : "/api/dabogong?v=4&q=" + encodeURIComponent(q);
     fetch(url, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
