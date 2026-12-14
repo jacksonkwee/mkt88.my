@@ -27,7 +27,8 @@ const pending = [...canonicalByKeyword.values()].filter(
 const jobs = pending.map((entry) => ({
   prompt:
     `an original, friendly hand-drawn cartoon illustration depicting "${entry.meaning}" ` +
-    `(Chinese keyword: ${entry.keyword}); make the intended subject or action immediately recognizable and keep the scene simple`,
+    `(Chinese keyword: ${entry.keyword}); make the intended subject, object, or setting immediately recognizable and keep the scene simple; ` +
+    "use a tasteful symbolic representation and avoid graphic details",
   use_case: "stylized-concept",
   out: `${entry.number}.png`,
   size: "1024x1024",
@@ -39,7 +40,7 @@ const jobs = pending.map((entry) => ({
   color_palette:
     "warm cream background, MKT88 red, soft gold and dark ink, with only the colors needed to keep the subject recognizable",
   constraints:
-    "original artwork only; no text, Chinese characters, letters, numbers, captions, logos, trademarks, signatures or watermarks; do not copy any existing lottery-chart composition",
+    "original artwork only; no text, Chinese characters, letters, numbers, captions, logos, trademarks, signatures or watermarks; no blood, injury, realistic weapons, nudity or explicit sexual content; do not copy any existing lottery-chart composition",
 }));
 
 fs.mkdirSync("tmp/imagegen", { recursive: true });
