@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-16",
+ "generated": "2026-12-17",
  "games": [
   {
    "key": "magnum",
    "name": "Magnum 4D",
    "zh": "万能",
-   "draws": 6853,
+   "draws": 6854,
    "from": "1985-04-25",
-   "to": "2026-12-13",
-   "totalAppearances": 157542,
+   "to": "2026-12-16",
+   "totalAppearances": 157565,
    "hot": [
     {
      "num": "1024",
@@ -136,10 +136,10 @@
    "key": "damacai",
    "name": "Da Ma Cai 1+3D",
    "zh": "大马彩",
-   "draws": 5764,
+   "draws": 5765,
    "from": "1992-01-01",
-   "to": "2026-12-13",
-   "totalAppearances": 132481,
+   "to": "2026-12-16",
+   "totalAppearances": 132504,
    "hot": [
     {
      "num": "4482",
@@ -267,10 +267,10 @@
    "key": "sportstoto",
    "name": "Sports Toto 4D",
    "zh": "多多",
-   "draws": 5724,
+   "draws": 5725,
    "from": "1992-05-06",
-   "to": "2026-12-13",
-   "totalAppearances": 131610,
+   "to": "2026-12-16",
+   "totalAppearances": 131633,
    "hot": [
     {
      "num": "6495",
@@ -398,10 +398,10 @@
    "key": "singapore",
    "name": "Singapore 4D",
    "zh": "新加坡",
-   "draws": 2952,
+   "draws": 2953,
    "from": "2007-10-06",
-   "to": "2026-12-13",
-   "totalAppearances": 67866,
+   "to": "2026-12-16",
+   "totalAppearances": 67889,
    "hot": [
     {
      "num": "7539",
@@ -529,10 +529,10 @@
    "key": "sabah88",
    "name": "Sabah 88 4D",
    "zh": "沙巴88",
-   "draws": 4157,
+   "draws": 4158,
    "from": "2001-12-15",
-   "to": "2026-12-13",
-   "totalAppearances": 95577,
+   "to": "2026-12-16",
+   "totalAppearances": 95600,
    "hot": [
     {
      "num": "2104",
@@ -660,10 +660,10 @@
    "key": "cashsweep",
    "name": "Cash Sweep 4D",
    "zh": "砂拉越大万",
-   "draws": 5094,
+   "draws": 5095,
    "from": "1996-01-03",
-   "to": "2026-12-13",
-   "totalAppearances": 115117,
+   "to": "2026-12-16",
+   "totalAppearances": 115140,
    "hot": [
     {
      "num": "2095",
@@ -791,10 +791,10 @@
    "key": "sandakan",
    "name": "Sandakan 4D",
    "zh": "山打根",
-   "draws": 5225,
+   "draws": 5226,
    "from": "1995-03-29",
-   "to": "2026-12-13",
-   "totalAppearances": 117630,
+   "to": "2026-12-16",
+   "totalAppearances": 117653,
    "hot": [
     {
      "num": "2570",
@@ -1053,10 +1053,10 @@
    "key": "ninelotto",
    "name": "Nine Lotto 4D",
    "zh": "九彩票",
-   "draws": 1445,
+   "draws": 1446,
    "from": "2023-01-01",
-   "to": "2026-12-15",
-   "totalAppearances": 33226,
+   "to": "2026-12-16",
+   "totalAppearances": 33249,
    "hot": [
     {
      "num": "9976",
@@ -1143,6 +1143,12 @@
      "last": "2026-07-29"
     },
     {
+     "num": "5422",
+     "count": 10,
+     "first": 0,
+     "last": "2026-12-16"
+    },
+    {
      "num": "5508",
      "count": 10,
      "first": 0,
@@ -1171,12 +1177,6 @@
      "count": 10,
      "first": 0,
      "last": "2026-09-22"
-    },
-    {
-     "num": "0633",
-     "count": 9,
-     "first": 0,
-     "last": "2026-09-08"
     }
    ]
   },
