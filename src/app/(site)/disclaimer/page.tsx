@@ -4,8 +4,9 @@ import RegionButtons from "../../../components/sites/mkt88/app/RegionButtons";
 import Footer from "../../../components/sites/mkt88/app/Footer";
 
 export const metadata: Metadata = {
-  title: "Disclaimer - 恭喜发财 4D",
-  description: "Disclaimer for the 4D results website.",
+  title: "Disclaimer | MKT88 4D",
+  description: "Important information about 4D draw results, accuracy, operator affiliation and responsible use on MKT88 4D.",
+  alternates: { canonical: "/disclaimer" },
 };
 
 export default function Page() {

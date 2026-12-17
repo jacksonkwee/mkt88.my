@@ -220,6 +220,9 @@ export const STRINGS: Record<string, Row> = {
   favNote2:        { en: " on all result pages.", ms: " pada semua halaman keputusan.", zh: "标示。" },
   favNotifyOn:     { en: "Notifications enabled. Tap the bell on a favourite to switch it on.", ms: "Pemberitahuan dihidupkan. Ketik loceng pada kegemaran untuk menghidupkannya.", zh: "通知已开启。点收藏号码旁的铃铛即可开启提醒。" },
   home:            { en: "Home", ms: "Utama", zh: "首页" },
+  appPromoTitle:   { en: "Get the free MKT88 4D Android app", ms: "Dapatkan app Android MKT88 4D secara percuma", zh: "免费下载 MKT88 4D Android App" },
+  appPromoText:    { en: "Faster live results, favourite numbers, number history and Dabogong – all in one app.", ms: "Keputusan langsung lebih pantas, nombor kegemaran, sejarah nombor dan Dabogong – semuanya dalam satu app.", zh: "更快查看即时开奖、收藏号码、开彩记录和大伯公千字图，都在一个 App。" },
+  appPromoBadge:   { en: "Get it on Google Play", ms: "Dapatkan di Google Play", zh: "在 Google Play 下载" },
 
   // Lucky Number popup on the home screen.
   luckyTitle:      { en: "Your Lucky Number", ms: "Nombor Bertuah Anda", zh: "您的幸运号码" },

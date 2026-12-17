@@ -10,8 +10,8 @@ import { getPastDateLists } from "../../../lib/past-dates";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/past-results" },
-  title: "Past Results - Live4dResult",
-  description: "Past 4D draw results for Magnum, Sports Toto, DaMaCai, Singapore Pools and more.",
+  title: "Past 4D Results by Date – Malaysia, Singapore & Cambodia | MKT88",
+  description: "Browse past 4D draw results by date for Magnum, Sports Toto, Da Ma Cai, Singapore Pools, Sabah 88, Sandakan, Cash Sweep, Grand Dragon and more.",
 };
 
 // The default date is the newest draw in the app's own archive, so it has to be

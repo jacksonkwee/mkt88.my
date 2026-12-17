@@ -34,8 +34,8 @@ const EAST_ROWS = [
 
 export const metadata: Metadata = {
   alternates: { canonical: "/sabah-sarawak-4d-results" },
-  title: "Sabah Sarawak 4d results - Live4dResult",
-  description: "Sandakan 4D, Special Cash Sweep and Sabah 88 4D results - Live4dResult.",
+  title: "Sabah Sarawak 4D Results – Sabah 88, Cash Sweep, Sandakan | MKT88",
+  description: "Check live Sabah Sarawak 4D results for Sabah 88, Special Cash Sweep and Sandakan 4D, including winning numbers, jackpots and past draws.",
 };
 
 const OP_NAMES: Record<string, string> = { sandakan: "sandakan", sabah88: "sabah88", cashsweep: "cashsweep" };

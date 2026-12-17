@@ -8,9 +8,9 @@ import DirectTopAd from "../../../components/sites/mkt88/app/DirectTopAd";
 import GoogleAdsense from "../../../components/GoogleAdsense";
 
 export const metadata: Metadata = {
-  title: "4D Results - Magnum, Sports Toto, DaMaCai, Grand Dragon, Nine Lotto | 恭喜发财 4D",
+  title: "Live 4D Results Today – Magnum, Sports Toto, Da Ma Cai | MKT88",
   description:
-    "Live 4D results for Magnum, Sports Toto 4D, DaMaCai, Singapore Pools, Sandakan, Sabah 88, Cash Sweep, Grand Dragon, Perdana, Nine Lotto and Lucky HariHari. Fast and accurate 4D draw results.",
+    "Check today's live 4D results for Magnum, Sports Toto, Da Ma Cai, Singapore Pools, Sabah 88, Sandakan, Cash Sweep, Grand Dragon and more.",
   alternates: { canonical: "/4dresults" },
 };
 

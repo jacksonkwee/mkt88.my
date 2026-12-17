@@ -11,8 +11,8 @@ import GamePastFilter from "../../../components/sites/mkt88/app/GamePastFilter";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/singapore-4d-results" },
-  title: "Singapore Pools › singapore 4d results.",
-  description: "Singapore 4D and Singapore Toto results - Live4dResult.",
+  title: "Singapore 4D Results Today – Live & Past Draws | MKT88",
+  description: "Check live Singapore 4D results from Singapore Pools: 1st, 2nd and 3rd prize, Starter and Consolation numbers, plus past draws.",
 };
 
 export default async function Page() {

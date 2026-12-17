@@ -725,6 +725,24 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             },
           }).replace(/</g, "\\u003c") }}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "MobileApplication",
+            name: "MKT88 4D",
+            alternateName: "MKT88 4D Live Results",
+            operatingSystem: "Android 7.0+",
+            applicationCategory: "UtilitiesApplication",
+            description: "Live 4D results, past draws, number history and favourite-number tools for Malaysia, Singapore and Cambodia.",
+            url: "https://www.mkt88.my/",
+            installUrl: "https://play.google.com/store/apps/details?id=com.mkt88.app",
+            downloadUrl: "https://play.google.com/store/apps/details?id=com.mkt88.app",
+            image: "https://www.mkt88.my/sites/mkt88/app/mkt88-app-icon-512.png",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "MYR" },
+            publisher: { "@type": "Organization", name: "MKT88 4D", url: "https://www.mkt88.my/" },
+          }).replace(/</g, "\\u003c") }}
+        />
         <script id="mkt-snapshot" type="application/json" dangerouslySetInnerHTML={{ __html: snapJson }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
         {/* The App home is loaded only for the installed App and the dedicated

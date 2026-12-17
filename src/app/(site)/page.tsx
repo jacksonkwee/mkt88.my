@@ -3,6 +3,7 @@ import Header from "../../components/sites/mkt88/app/Header";
 import RegionButtons from "../../components/sites/mkt88/app/RegionButtons";
 import LotteryGrid from "../../components/sites/mkt88/app/LotteryGrid";
 import Footer from "../../components/sites/mkt88/app/Footer";
+import AppStoreBanner from "../../components/sites/mkt88/app/AppStoreBanner";
 import LiveResults from "../../components/sites/mkt88/app/LiveResults";
 import LiveStatusBar from "../../components/LiveStatusBar";
 import { getSnapshotForRender } from "../../lib/live-snapshot";
@@ -50,6 +51,7 @@ export default async function Home() {
     <>
       <Header />
       <RegionButtons />
+      <AppStoreBanner />
       <main className="container flex-shrink-0">
         <div className="row">
           <div className="col-sm-12">
