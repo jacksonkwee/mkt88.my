@@ -30,6 +30,9 @@ export default function Page() {
             <h2 className="h6 mt-4">Cookies</h2>
             <p>We use no cookies of our own. Third-party advertising providers may set cookies to measure ad performance.</p>
 
+            <h2 className="h6 mt-4">Data retention and deletion</h2>
+            <p>Result-alert registration tokens are kept while alerts remain enabled or until you ask us to delete them. Lucky Draw entries, including the DuitNow phone number you choose to submit, are used to administer the draw, verify eligibility, pay a selected winner and keep the records required for that process. You can ask us to delete data associated with you even though there is no account to delete. Email <a href="mailto:9666ninesixsixsix@gmail.com?subject=MKT88%20data%20deletion%20request">9666ninesixsixsix@gmail.com</a> with the subject &ldquo;MKT88 data deletion request&rdquo;, and include enough information for us to locate your record, such as your approximate entry date or notification language. We may keep information where the law requires it or where needed to resolve a dispute.</p>
+
             <h2 className="h6 mt-4">Contact</h2>
             <p>If you have questions about this policy, please contact the site operator at <a href="mailto:9666ninesixsixsix@gmail.com">9666ninesixsixsix@gmail.com</a>.</p>
           </div>
