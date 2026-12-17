@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPastDateLists } from "../lib/past-dates";
+import { GUIDES } from "../lib/guides";
 
 const BASE = "https://www.mkt88.my";
 
@@ -37,6 +38,7 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataR
   { path: "/result/lucky-harihari", priority: 0.8, changeFrequency: "hourly" },
   { path: "/past-results", priority: 0.8, changeFrequency: "daily" },
   { path: "/number-history", priority: 0.9, changeFrequency: "daily" },
+  { path: "/guides", priority: 0.8, changeFrequency: "monthly" },
   { path: "/dabogong", priority: 0.7, changeFrequency: "monthly" },
   { path: "/draw-schedule", priority: 0.8, changeFrequency: "weekly" },
   { path: "/statistics", priority: 0.7, changeFrequency: "daily" },
@@ -63,6 +65,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: page.changeFrequency,
       priority: page.priority,
+    });
+  }
+  for (const guide of GUIDES) {
+    byUrl.set(`${BASE}/guides/${guide.slug}`, {
+      url: `${BASE}/guides/${guide.slug}`,
+      lastModified: asDate(guide.updated),
+      changeFrequency: "monthly",
+      priority: 0.75,
     });
   }
 

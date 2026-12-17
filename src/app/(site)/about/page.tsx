@@ -87,6 +87,10 @@ export default function Page() {
               information only - always confirm a winning ticket with the operator before relying
               on it.
             </p>
+            <p>
+              For a closer look at how cards are laid out, how live updates are checked and how to
+              search the archive responsibly, read our <a href="/guides">MKT88 4D guides</a>.
+            </p>
 
             <h2 className="h6 mt-4">The app</h2>
             <p>

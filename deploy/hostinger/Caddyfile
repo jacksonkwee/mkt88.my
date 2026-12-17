@@ -6,7 +6,15 @@
 }
 
 mkt88.my {
-  redir https://www.mkt88.my{uri} permanent
+  # AdSense and app-ads.txt crawlers expect these files at the registered
+  # domain itself. Serve the real files instead of redirecting to www.
+  @ads_files path /ads.txt /app-ads.txt
+  handle @ads_files {
+    reverse_proxy 127.0.0.1:3000
+  }
+  handle {
+    redir https://www.mkt88.my{uri} permanent
+  }
 }
 
 www.mkt88.my {

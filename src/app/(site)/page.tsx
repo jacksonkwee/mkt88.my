@@ -70,6 +70,7 @@ export default async function Home() {
         ]}
         links={[
           { href: "/number-history", label: "Number History 开彩记录" },
+          { href: "/guides", label: "4D Results Guides" },
           { href: "/dabogong", label: "大伯公 千字图万字图" },
           { href: "/favourites", label: "Favourite Numbers 收藏号码" },
           { href: "/past-results", label: "Past Results 过去开彩" },

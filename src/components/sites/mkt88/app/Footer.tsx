@@ -39,7 +39,7 @@ export default function Footer() {
             </a>
           </div>
           <div className="footer-menu text-center">
-            <Link href="/about">About</Link> | <Link href="/contact">Contact</Link> | 
+            <Link href="/guides">Guides</Link> | <Link href="/about">About</Link> | <Link href="/contact">Contact</Link> |
             <Link href="/terms">Terms of Use</Link> | 
             <Link href="/disclaimer">Disclaimer</Link> | 
             <Link href="/privacy-policy">Privacy Policy</Link>
