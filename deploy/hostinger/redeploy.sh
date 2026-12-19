@@ -71,6 +71,9 @@ chown -R www-data:www-data "$next"
 install -d -m 0755 /usr/local/lib/mkt88
 install -m 0644 "$next/deploy/hostinger/android-document-proxy.mjs" \
   /usr/local/lib/mkt88/android-document-proxy.mjs
+install -d -m 0755 /opt/mkt-capture
+install -m 0644 "$next/deploy/hostinger/mkt88-jackpot-capture.cjs" \
+  /opt/mkt-capture/capture.js
 install -m 0644 "$next/deploy/hostinger/mkt88-android-doc.service" \
   /etc/systemd/system/mkt88-android-doc.service
 install -m 0755 "$next/deploy/hostinger/mkt88-auto-deploy.sh" \
