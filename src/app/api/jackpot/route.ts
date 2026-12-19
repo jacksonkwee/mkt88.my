@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
 
   const saved = await saveJackpotFeed(body);
   if (!saved) {
-    return NextResponse.json({ error: "Firestore save failed" }, { status: 503 });
+    return NextResponse.json({ error: "Jackpot store save failed" }, { status: 503 });
   }
   return NextResponse.json(
     { ok: true, receivedAt: saved.receivedAt, cards: jackpotCardFields(saved) },
