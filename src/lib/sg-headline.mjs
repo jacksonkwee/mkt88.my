@@ -12,6 +12,34 @@ export function sgBoardHasAnyNumber(board) {
 }
 
 /**
+ * Remove unfinished-draw placeholders before a Singapore board is published.
+ *
+ * The upstream feeds fill unrevealed slots with animation values, which can
+ * repeat numbers that were already shown in another slot. A repeat inside one
+ * prize grid is not a final Singapore result; clear that whole grid until the
+ * next payload has the real values. Keep the date, main prizes and the other
+ * grid so the live draw can still advance while that happens.
+ */
+export function sgBoardSanitized(board) {
+  if (!board) return null;
+  const out = { ...board };
+  for (const key of ["first_prize", "second_prize", "third_prize"]) {
+    out[key] = fourDigits(out[key]);
+  }
+  const cleanGroup = (prefix, count, slots) => {
+    const values = Array.from({ length: count }, (_, i) => fourDigits(out[prefix + (i + 1)]));
+    const drawn = values.filter((value) => value !== DASH);
+    const unique = new Set(drawn).size === drawn.length;
+    for (let i = 1; i <= slots; i++) {
+      out[prefix + i] = unique && i <= count ? values[i - 1] : DASH;
+    }
+  };
+  cleanGroup("special-", 10, 15);
+  cleanGroup("consolation-", 10, 10);
+  return out;
+}
+
+/**
  * The fast Singapore stream is a headline feed, not a complete result board.
  *
  * live4d.sg empties its detail list after the draw and leaves only the 1st

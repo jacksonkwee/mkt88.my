@@ -9,7 +9,7 @@ import { GD_SOURCE_PRIORITY, mergeGrandDragonState } from "./grand-dragon-state.
 import { jackpotCardFields } from "./jackpot-feed";
 import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
-import { sgBoardHasAnyNumber, sgHeadlineCard } from "./sg-headline.mjs";
+import { sgBoardHasAnyNumber, sgBoardSanitized, sgHeadlineCard } from "./sg-headline.mjs";
 import { drawHasMoved, resetInheritedDrawFields } from "./draw-reset.mjs";
 import { fetchTextLimited } from "./safe-fetch.mjs";
 /**
@@ -1484,7 +1484,8 @@ function parseLive4dSg(json: any, iso: string): Record<string, string> | null {
   };
   for (let i = 1; i <= 15; i++) vals["special-" + i] = nums["S" + i] || "----";
   for (let i = 1; i <= 10; i++) vals["consolation-" + i] = nums["C" + i] || "----";
-  return vals;
+  const clean = sgBoardSanitized(vals) as Record<string, string> | null;
+  return clean && sgBoardHasAnyNumber(clean) ? clean : null;
 }
 
 let sgLiveFastCache: { at: number; board: Record<string, string> } | null = null;
@@ -1536,7 +1537,9 @@ async function refreshSgLive(iso: string): Promise<Record<string, string> | null
       // with it erased a 2nd/3rd prize that was already published.
       const cached = sgLiveFastCache;
       const merged = cached && cached.board.date === board.date ? sgMerge(cached.board, board) : board;
-      sgLiveFastCache = { at: Date.now(), board: merged };
+      if (checkGrid("table-11", merged, iso) === null) {
+        sgLiveFastCache = { at: Date.now(), board: merged };
+      }
     }
     return sgLiveFastCache?.board || null;
   } finally {
@@ -1591,7 +1594,7 @@ function capturedSg(): Record<string, string> | null {
   };
   for (let i = 1; i <= 15; i++) vals["special-" + i] = c.starter?.[String(i)] || "----";
   for (let i = 1; i <= 10; i++) vals["consolation-" + i] = c.cons?.[String(i)] || "----";
-  return vals;
+  return sgBoardSanitized(vals) as Record<string, string> | null;
 }
 
 /**
@@ -2637,8 +2640,11 @@ export async function buildSnapshot(): Promise<Snapshot> {
     const d = sgDay(b);
     return d > 0 && d <= todayMs && todayMs - d <= 4 * 86400000;
   };
-  const prevSg = (cache?.cards?.["table-11"] || null) as Record<string, string> | null;
-  const refs = [sgStored, prevSg].filter((b): b is Record<string, string> => !!b && sgHasAnyLive(b) && freshSg(b));
+  const storedSg = sgBoardSanitized(sgStored) as Record<string, string> | null;
+  const prevSg = sgBoardSanitized(cache?.cards?.["table-11"]) as Record<string, string> | null;
+  const refs = [storedSg, prevSg].filter((b): b is Record<string, string> =>
+    !!b && sgHasAnyLive(b) && freshSg(b) && checkGrid("table-11", b, today.iso) === null
+  );
   refs.sort((a, b) => sgDay(b) - sgDay(a));
   const refSg = refs[0] || null;
   const refDay = sgDay(refSg || undefined);
@@ -2646,7 +2652,10 @@ export async function buildSnapshot(): Promise<Snapshot> {
   // the capture. A blank never replaces a number that is already known, so the
   // stream clearing itself cannot wipe a draw that is on screen.
   const sgParts = ([capturedSg(), sgLive4d, liveCards["table-11"], checkSg, sgOfficial["table-11"]] as (Record<string, string> | null)[])
-    .filter((b): b is Record<string, string> => !!b && freshSg(b));
+    .map((b) => sgBoardSanitized(b) as Record<string, string> | null)
+    .filter((b): b is Record<string, string> =>
+      !!b && freshSg(b) && checkGrid("table-11", b, today.iso) === null
+    );
   if (sgParts.length) {
     const isDashVal = (v: string) => /^----+$/.test(String(v || "").trim());
     /**
@@ -2700,7 +2709,13 @@ export async function buildSnapshot(): Promise<Snapshot> {
       if (!anyDrawNo && newest > Math.max(0, ...sgParts.filter((p) => sgDay(p) < newest).map((p) => sgDay(p)))) {
         finalSg.draw_no = "----";
       }
-      cards["table-11"] = finalSg;
+      const cleanFinal = sgBoardSanitized(finalSg) as Record<string, string> | null;
+      if (cleanFinal && checkGrid("table-11", cleanFinal, today.iso) === null) {
+        cards["table-11"] = cleanFinal;
+      } else {
+        const fallback = [...sgParts].reverse().find((p) => sgDay(p) === newest && hasAnyLiveNumber(p));
+        if (fallback) cards["table-11"] = { ...fallback };
+      }
     } else {
       // No usable date at all: keep the newest complete board rather than the
       // partial new-draw card that started this.
@@ -2712,14 +2727,14 @@ export async function buildSnapshot(): Promise<Snapshot> {
   // publish today's board there as soon as its main prizes are known.
   {
     const c = cards["table-11"] as Record<string, string> | undefined;
-    const storedDay = sgDay(sgStored || undefined);
-    if (sgStored && sgHasAnyLive(sgStored) && freshSg(sgStored) && storedDay > sgDay(c || undefined)) {
-      cards["table-11"] = { ...sgStored };
+    const storedDay = sgDay(storedSg || undefined);
+    if (storedSg && sgHasAnyLive(storedSg) && freshSg(storedSg) && storedDay > sgDay(c || undefined)) {
+      cards["table-11"] = { ...storedSg };
     }
     const final = cards["table-11"] as Record<string, string> | undefined;
     const newerDraw = !!final && sgDay(final) > storedDay;
-    const moreNumbers = !!final && sgDay(final) === storedDay && sgCount(final) >= (sgStored ? sgCount(sgStored) : -1);
-    if (final && sgHasAnyLive(final) && (newerDraw || moreNumbers) && !sgSame(sgStored, final)) {
+    const moreNumbers = !!final && sgDay(final) === storedDay && sgCount(final) >= (storedSg ? sgCount(storedSg) : -1);
+    if (final && sgHasAnyLive(final) && (newerDraw || moreNumbers) && !sgSame(storedSg, final)) {
       await writeSgGuard(final);
     }
   }
