@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import {
   firestoreDelete,
   firestoreGetFields,
-  firestoreGetFieldsSnapshot,
   firestorePutIfUnchanged,
   pushConfigured,
 } from "../../../../lib/fcm";
+import { activityGet } from "../../../../lib/activity-store";
 import { verifyLuckyDrawActivityToken } from "../../../../lib/lucky-draw-activity.mjs";
 import {
   LUCKY_DRAW_MINIMUM_MINUTES,
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   if (!activity) {
     return NextResponse.json({ ok: false, reason: "invalid activity token" }, { status: 401 });
   }
-  const activityDoc = await firestoreGetFieldsSnapshot(
+  const activityDoc = await activityGet(
     "luckyDrawActivity/" + month + "_" + activity.deviceHash.slice(0, 32),
   );
   const verifiedSeconds = Math.floor(Number(activityDoc?.fields.verifiedSeconds || 0));

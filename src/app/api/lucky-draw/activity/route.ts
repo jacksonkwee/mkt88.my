@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  firestoreGetFieldsSnapshot,
-  firestorePutIfUnchanged,
-  pushConfigured,
-} from "../../../../lib/fcm";
+import { pushConfigured } from "../../../../lib/fcm";
+import { activityGet, activityPutIfUnchanged } from "../../../../lib/activity-store";
 import {
   issueLuckyDrawActivityToken,
   legacyLuckyDrawActivitySeconds,
@@ -43,12 +40,12 @@ async function mergeLegacyActivity(
   legacySeconds: number,
 ): Promise<number | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const current = await firestoreGetFieldsSnapshot(path);
+    const current = await activityGet(path);
     const currentSeconds = Math.floor(Number(current?.fields.verifiedSeconds || 0));
     if (current?.fields.legacyMigratedAt) return currentSeconds;
     const verifiedSeconds = Math.max(currentSeconds, legacySeconds);
     const now = Date.now();
-    const saved = await firestorePutIfUnchanged(path, {
+    const saved = await activityPutIfUnchanged(path, {
       ...(current?.fields || {}),
       month,
       deviceHash,
@@ -130,12 +127,12 @@ export async function POST(request: Request) {
   }
 
   if (!suppliedToken) {
-    const current = await firestoreGetFieldsSnapshot(path);
+    const current = await activityGet(path);
     return reply(token, Math.floor(Number(current?.fields.verifiedSeconds || 0)));
   }
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    const current = await firestoreGetFieldsSnapshot(path);
+    const current = await activityGet(path);
     const now = Date.now();
     const verifiedSeconds = nextLuckyDrawActivity(
       current?.fields.verifiedSeconds,
@@ -150,7 +147,7 @@ export async function POST(request: Request) {
       lastSeenMs: String(now),
       lastHeartbeatAt: new Date(now).toISOString(),
     };
-    const saved = await firestorePutIfUnchanged(path, fields, current?.updateTime || null);
+    const saved = await activityPutIfUnchanged(path, fields, current?.updateTime || null);
     if (saved) return reply(token, verifiedSeconds);
   }
 
