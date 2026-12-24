@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "games": [
   {
    "key": "magnum",
@@ -922,10 +922,10 @@
    "key": "granddragon",
    "name": "Grand Dragon 4D",
    "zh": "豪龙",
-   "draws": 1714,
+   "draws": 1715,
    "from": "2020-06-12",
-   "to": "2026-12-22",
-   "totalAppearances": 39381,
+   "to": "2026-12-24",
+   "totalAppearances": 39404,
    "hot": [
     {
      "num": "2207",
@@ -1053,10 +1053,10 @@
    "key": "ninelotto",
    "name": "Nine Lotto 4D",
    "zh": "九彩票",
-   "draws": 1453,
+   "draws": 1454,
    "from": "2023-01-01",
-   "to": "2026-12-23",
-   "totalAppearances": 33410,
+   "to": "2026-12-24",
+   "totalAppearances": 33433,
    "hot": [
     {
      "num": "9976",
@@ -1315,10 +1315,10 @@
    "key": "lucky",
    "name": "Lucky HariHari 4D",
    "zh": "天天好运",
-   "draws": 2369,
+   "draws": 2371,
    "from": "2021-09-14",
-   "to": "2026-12-22",
-   "totalAppearances": 54496,
+   "to": "2026-12-23",
+   "totalAppearances": 54542,
    "hot": [
     {
      "num": "3601",
