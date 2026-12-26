@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { getHeadlineLive, refreshHeadlineLive } from "../../../lib/live-snapshot";
 import { manualRefreshAuthorized, takeRateLimit } from "../../../lib/request-security.mjs";
+import { stableTotoHeadlines } from "../../../lib/toto-headline.mjs";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,8 @@ export async function GET(req: NextRequest) {
   }
   if (manual) await refreshHeadlineLive();
   else after(refreshHeadlineLive);
-  return NextResponse.json(getHeadlineLive(), {
+  const live = getHeadlineLive();
+  return NextResponse.json({ ...live, cards: stableTotoHeadlines(live.cards) }, {
     headers: { "cache-control": "no-store" },
   });
 }
