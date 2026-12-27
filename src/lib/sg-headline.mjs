@@ -11,6 +11,15 @@ export function sgBoardHasAnyNumber(board) {
   ].some((key) => /^\d{4}$/.test(String(board[key] || "").trim()));
 }
 
+/** True when a live board contains starter or consolation details, not just a headline. */
+export function sgBoardHasDetailNumbers(board) {
+  if (!board) return false;
+  return [
+    ...Array.from({ length: 15 }, (_, i) => "special-" + (i + 1)),
+    ...Array.from({ length: 10 }, (_, i) => "consolation-" + (i + 1)),
+  ].some((key) => /^\d{4}$/.test(String(board[key] || "").trim()));
+}
+
 /**
  * Remove unfinished-draw placeholders before a Singapore board is published.
  *

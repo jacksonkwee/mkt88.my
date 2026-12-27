@@ -1,4 +1,4 @@
-import { sgBoardHasAnyNumber, sgBoardSanitized, sgHeadlineCard } from "../src/lib/sg-headline.mjs";
+import { sgBoardHasAnyNumber, sgBoardHasDetailNumbers, sgBoardSanitized, sgHeadlineCard } from "../src/lib/sg-headline.mjs";
 
 const dash = "----";
 const partial = sgHeadlineCard({
@@ -65,5 +65,9 @@ const complete = { ...unfinished, first_prize: "0707", second_prize: "9914", thi
 for (let i = 11; i <= 15; i++) complete["special-" + i] = dash;
 if (JSON.stringify(sgBoardSanitized(complete)) !== JSON.stringify(complete)) {
   throw new Error("Singapore sanitizer changed a valid complete board");
+}
+if (!sgBoardHasDetailNumbers(complete)) throw new Error("Singapore live detail board was not recognised");
+if (sgBoardHasDetailNumbers({ date: complete.date, first_prize: "0707" })) {
+  throw new Error("Singapore headline-only board was treated as a detail board");
 }
 console.log("Singapore headline contract OK");

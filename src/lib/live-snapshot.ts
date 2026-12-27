@@ -9,7 +9,7 @@ import { GD_SOURCE_PRIORITY, mergeGrandDragonState } from "./grand-dragon-state.
 import { jackpotCardFields } from "./jackpot-feed";
 import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
-import { sgBoardHasAnyNumber, sgBoardSanitized, sgHeadlineCard } from "./sg-headline.mjs";
+import { sgBoardHasAnyNumber, sgBoardHasDetailNumbers, sgBoardSanitized, sgHeadlineCard } from "./sg-headline.mjs";
 import { applySabahOfficial } from "./sabah-board.mjs";
 import { drawHasMoved, resetInheritedDrawFields } from "./draw-reset.mjs";
 import { fetchTextLimited } from "./safe-fetch.mjs";
@@ -2653,10 +2653,21 @@ export async function buildSnapshot(): Promise<Snapshot> {
   refs.sort((a, b) => sgDay(b) - sgDay(a));
   const refSg = refs[0] || null;
   const refDay = sgDay(refSg || undefined);
-  // Same-date priority: official Singapore Pools > live4d2u > the live stream >
-  // the capture. A blank never replaces a number that is already known, so the
-  // stream clearing itself cannot wipe a draw that is on screen.
-  const sgParts = ([capturedSg(), sgLive4d, liveCards["table-11"], checkSg, sgOfficial["table-11"]] as (Record<string, string> | null)[])
+  // live4d.sg keeps the operator's original S/C positions. The compact mirrors
+  // reverse and renumber live starters into S1..S5, so merging both layouts
+  // invents duplicates and can hold the card on an earlier snapshot. While the
+  // live stream has detail numbers, it is the only live detail writer; the
+  // official archive still wins when it arrives.
+  const liveSg = sgBoardSanitized(sgLive4d) as Record<string, string> | null;
+  const liveSgHasDetails = !!liveSg
+    && freshSg(liveSg)
+    && checkGrid("table-11", liveSg, today.iso) === null
+    && sgBoardHasDetailNumbers(liveSg);
+  const sgPartsRaw = (liveSgHasDetails
+    ? [liveSg, sgOfficial["table-11"]]
+    : [capturedSg(), sgLive4d, liveCards["table-11"], checkSg, sgOfficial["table-11"]]
+  ) as (Record<string, string> | null)[];
+  const sgParts = sgPartsRaw
     .map((b) => sgBoardSanitized(b) as Record<string, string> | null)
     .filter((b): b is Record<string, string> =>
       !!b && freshSg(b) && checkGrid("table-11", b, today.iso) === null
@@ -2684,7 +2695,7 @@ export async function buildSnapshot(): Promise<Snapshot> {
       // older one carried its numbers into every slot the new draw had not
       // published yet, and the "blank never replaces a known number" rule then
       // kept them there.
-      const finalSg: Record<string, string> = sgDay(refSg || undefined) === newest ? { ...refSg } : {};
+      const finalSg: Record<string, string> = !liveSgHasDetails && sgDay(refSg || undefined) === newest ? { ...refSg } : {};
       for (const p of sgParts) {
         if (sgDay(p) !== newest) continue;
         for (const [k, v] of Object.entries(p)) {
@@ -3022,6 +3033,14 @@ export async function buildSnapshot(): Promise<Snapshot> {
       if (current && dayScore(current.date) === dayScore(officialSabah.date)) {
         cards[cls] = applySabahOfficial(current, officialSabah);
       }
+    }
+  }
+  if (liveSgHasDetails && liveSg) {
+    const officialSg = sgBoardSanitized(sgOfficial["table-11"]) as Record<string, string> | null;
+    const currentSg = cards["table-11"] as Record<string, string> | undefined;
+    const officialIsSameDraw = !!officialSg && dayScore(officialSg.date) === dayScore(liveSg.date);
+    if (currentSg && dayScore(currentSg.date) === dayScore(liveSg.date) && !officialIsSameDraw) {
+      cards["table-11"] = { ...liveSg };
     }
   }
   const finalToto = cards["table-6"];
