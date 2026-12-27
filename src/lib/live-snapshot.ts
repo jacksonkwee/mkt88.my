@@ -11,6 +11,8 @@ import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
 import { sgBoardHasAnyNumber, sgBoardHasDetailNumbers, sgBoardSanitized, sgHeadlineCard } from "./sg-headline.mjs";
 import { applySabahOfficial } from "./sabah-board.mjs";
+import { finalizeAuthoritativeBoards } from "./live-board-finalize.mjs";
+import { stableTotoHeadlines } from "./toto-headline.mjs";
 import { drawHasMoved, resetInheritedDrawFields } from "./draw-reset.mjs";
 import { fetchTextLimited } from "./safe-fetch.mjs";
 /**
@@ -1562,10 +1564,9 @@ export function getHeadlineLive(): { at: number; cards: Record<string, Record<st
   if (totoLiveCache?.four) cards["table-6"] = totoLiveCache.four;
   const sgHeadline = sgHeadlineCard(sgLiveFastCache?.board);
   if (sgHeadline) cards["table-11"] = sgHeadline;
-  if (totoLiveCache?.fiveSix) cards["table-7"] = totoLiveCache.fiveSix;
   return {
     at: Math.max(totoLiveCache?.at || 0, sgLiveFastCache?.at || 0),
-    cards,
+    cards: stableTotoHeadlines(cards),
   };
 }
 
@@ -3022,27 +3023,18 @@ export async function buildSnapshot(): Promise<Snapshot> {
     }
   }
   /*
-   * The same-draw cache pass above preserves every non-blank value it saw.
-   * Sabah's official blanks are real result holes, so reassert the official
-   * board afterwards; otherwise old values return to the three holes and make
-   * special numbers appear twice.
+   * One final authority pass after every generic cache merge. Authoritative
+   * boards may clear deliberate holes (Sabah) or choose the original live
+   * layout (Singapore), and must not be undone by the cache pass above.
    */
-  if (officialSabah) {
-    for (const cls of ["table-10", "table-10-lotto"]) {
-      const current = cards[cls] as Record<string, string> | undefined;
-      if (current && dayScore(current.date) === dayScore(officialSabah.date)) {
-        cards[cls] = applySabahOfficial(current, officialSabah);
-      }
-    }
-  }
-  if (liveSgHasDetails && liveSg) {
-    const officialSg = sgBoardSanitized(sgOfficial["table-11"]) as Record<string, string> | null;
-    const currentSg = cards["table-11"] as Record<string, string> | undefined;
-    const officialIsSameDraw = !!officialSg && dayScore(officialSg.date) === dayScore(liveSg.date);
-    if (currentSg && dayScore(currentSg.date) === dayScore(liveSg.date) && !officialIsSameDraw) {
-      cards["table-11"] = { ...liveSg };
-    }
-  }
+  const officialSgForFinal = sgBoardSanitized(sgOfficial["table-11"]) as Record<string, string> | null;
+  const officialSgIsSameDraw = !!officialSgForFinal && !!liveSg
+    && dayScore(officialSgForFinal.date) === dayScore(liveSg.date);
+  finalizeAuthoritativeBoards(cards, {
+    sabah: officialSabah,
+    sgLive: liveSgHasDetails && liveSg && !officialSgIsSameDraw ? liveSg : null,
+    nine: nineOfficial.four,
+  });
   const finalToto = cards["table-6"];
   if (finalToto && finalToto.date) {
     const stored = totoStored?.four;
@@ -3066,30 +3058,6 @@ export async function buildSnapshot(): Promise<Snapshot> {
     if (!isDash(fallbackToto.second_jackpot_prize)) {
       totoCard.second_jackpot_prize = fallbackToto.second_jackpot_prize;
       totoCard.second_jackpot_status = "";
-    }
-  }
-
-  /*
-   * 9lotto.com's board is the truth for Nine Lotto, INCLUDING its blanks.
-   *
-   * The official values are merged into the card further up, but the cache
-   * pass above runs after that, and its "a blank never replaces a known
-   * number" rule puts the three prize numbers straight back into the special
-   * grid. The operator blanks the three positions its prizes were drawn
-   * from, so the card then disagreed with the operator and the two fought
-   * each other - reported 08-10-2026 as the Nine Lotto special column
-   * flickering between the right and the wrong value.
-   *
-   * Re-applied here, after the cache pass, and only when the official board
-   * is for the SAME draw the card is already showing. If the operator is
-   * still serving yesterday's page while today's draw is on the card, the
-   * cache pass is right to keep today's, so that case is left alone.
-   */
-  {
-    const off = nineOfficial.four;
-    const c = cards["table-17"] as Record<string, string> | undefined;
-    if (off && c && dayScore(off.date) && dayScore(off.date) === dayScore(c.date)) {
-      cards["table-17"] = { ...c, ...off };
     }
   }
 

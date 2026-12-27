@@ -1395,38 +1395,18 @@ async function refreshOnce(full = true) {
       // now holds every card on this page - Perdana 4D and Lucky HariHari
       // included, which the server reads itself.
       await Promise.all([syncFromServerFast(), syncHeadlinesFast()]);
-      if (full) await Promise.all([
-        /*
-         * The phone no longer mirrors the aggregator's pages (decided 15 Oct
-         * 2026, steps 3+4 of the "stop patching all night" plan).
-         *
-         * This was the biggest of the phone's writers, and it wrote the same
-         * cards the server snapshot already carries from the operators - so two
-         * copies of the same board were racing, which is what made numbers
-         * appear, vanish and come back. Those cards now have exactly one writer:
-         * the server. The data itself is unchanged - the server reads the same
-         * pages while it builds the snapshot, and every source it uses is shape
-         * checked (see lib/source-health.ts).
-         */
-        updateGdNineCards(),
-        updateSGOfficial(),
-        updateTotoZodiac(),
-      ]);
+      // The server snapshot is the only result-grid publisher. Phone-side
+      // full-board writers for GD/Nine/SG used to race it and made the same
+      // numbers appear, vanish or jump between layouts.
+      if (full) await updateTotoZodiac();
     } else if (path === "/sabah-sarawak-4d-results") {
       await syncFromServerFast();
     } else if (path === "/singapore-4d-results") {
       await Promise.all([syncFromServerFast(), syncHeadlinesFast()]);
-      if (full) {
-        // Same rule as the home page: the Singapore Toto card comes from the
-        // server snapshot, not from a second copy fetched by the phone.
-        await updateSGOfficial();
-      }
     } else if (path === "/lotto-4d" || path === "/cambodia-4d-results") {
       await syncFromServerFast();
       if (!full) return;
-      // Grand Dragon is read from the operator and the server snapshot only.
-      // A second live4d2u writer raced those values and made numbers blink.
-      await updateGdNineCards();
+      // Grand Dragon and Nine Lotto are published by the server snapshot only.
       await updateTotoZodiac();
     }
   } catch {
