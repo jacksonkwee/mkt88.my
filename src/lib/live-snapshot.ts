@@ -10,6 +10,7 @@ import { jackpotCardFields } from "./jackpot-feed";
 import { getJackpotFeed } from "./jackpot-store";
 import { archiveLiveSnapshot } from "./past-archive";
 import { sgBoardHasAnyNumber, sgBoardSanitized, sgHeadlineCard } from "./sg-headline.mjs";
+import { applySabahOfficial } from "./sabah-board.mjs";
 import { drawHasMoved, resetInheritedDrawFields } from "./draw-reset.mjs";
 import { fetchTextLimited } from "./safe-fetch.mjs";
 /**
@@ -2419,9 +2420,13 @@ export async function buildSnapshot(): Promise<Snapshot> {
    * stands - blanks included - so the new draw starts clean instead of keeping
    * the previous draw's numbers in the boxes the operator has not reached yet.
    */
+  let officialSabah: Record<string, string> | null = null;
   if (sabah88 && checkSource("sabah88", "Sabah 88 沙巴（官方）", "table-10", sabah88)) {
     const base = (cards["table-10"] || {}) as Record<string, string>;
-    if (drawNotOlder(sabah88.date, base.date)) cards["table-10"] = mergeCardPayload(base, sabah88);
+    if (drawNotOlder(sabah88.date, base.date)) {
+      officialSabah = sabah88;
+      cards["table-10"] = applySabahOfficial(base, sabah88);
+    }
   }
   /*
    * The three Lotto boards are cards of their own, split out of Sabah 88's card
@@ -3003,6 +3008,20 @@ export async function buildSnapshot(): Promise<Snapshot> {
       const hIs = hNow && hNow.set ? hNow.set.date : undefined;
       if (hBefore && hWas && hIs && isOlder(hIs, hWas)) hari[t] = hBefore;
       else if (hBefore && !hNow) hari[t] = hBefore;
+    }
+  }
+  /*
+   * The same-draw cache pass above preserves every non-blank value it saw.
+   * Sabah's official blanks are real result holes, so reassert the official
+   * board afterwards; otherwise old values return to the three holes and make
+   * special numbers appear twice.
+   */
+  if (officialSabah) {
+    for (const cls of ["table-10", "table-10-lotto"]) {
+      const current = cards[cls] as Record<string, string> | undefined;
+      if (current && dayScore(current.date) === dayScore(officialSabah.date)) {
+        cards[cls] = applySabahOfficial(current, officialSabah);
+      }
     }
   }
   const finalToto = cards["table-6"];
