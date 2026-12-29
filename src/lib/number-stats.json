@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-29",
+ "generated": "2026-12-30",
  "games": [
   {
    "key": "magnum",
    "name": "Magnum 4D",
    "zh": "万能",
-   "draws": 6859,
+   "draws": 6860,
    "from": "1985-04-25",
-   "to": "2026-12-27",
-   "totalAppearances": 157680,
+   "to": "2026-12-29",
+   "totalAppearances": 157703,
    "hot": [
     {
      "num": "1024",
@@ -136,10 +136,10 @@
    "key": "damacai",
    "name": "Da Ma Cai 1+3D",
    "zh": "大马彩",
-   "draws": 5770,
+   "draws": 5771,
    "from": "1992-01-01",
-   "to": "2026-12-27",
-   "totalAppearances": 132619,
+   "to": "2026-12-29",
+   "totalAppearances": 132642,
    "hot": [
     {
      "num": "4482",
@@ -267,10 +267,10 @@
    "key": "sportstoto",
    "name": "Sports Toto 4D",
    "zh": "多多",
-   "draws": 5730,
+   "draws": 5731,
    "from": "1992-05-06",
-   "to": "2026-12-27",
-   "totalAppearances": 131748,
+   "to": "2026-12-29",
+   "totalAppearances": 131771,
    "hot": [
     {
      "num": "6495",
@@ -529,10 +529,10 @@
    "key": "sabah88",
    "name": "Sabah 88 4D",
    "zh": "沙巴88",
-   "draws": 4163,
+   "draws": 4164,
    "from": "2001-12-15",
-   "to": "2026-12-27",
-   "totalAppearances": 95715,
+   "to": "2026-12-29",
+   "totalAppearances": 95738,
    "hot": [
     {
      "num": "2104",
@@ -660,10 +660,10 @@
    "key": "cashsweep",
    "name": "Cash Sweep 4D",
    "zh": "砂拉越大万",
-   "draws": 5100,
+   "draws": 5101,
    "from": "1996-01-03",
-   "to": "2026-12-27",
-   "totalAppearances": 115255,
+   "to": "2026-12-29",
+   "totalAppearances": 115278,
    "hot": [
     {
      "num": "2095",
@@ -791,10 +791,10 @@
    "key": "sandakan",
    "name": "Sandakan 4D",
    "zh": "山打根",
-   "draws": 5231,
+   "draws": 5232,
    "from": "1995-03-29",
-   "to": "2026-12-27",
-   "totalAppearances": 117768,
+   "to": "2026-12-29",
+   "totalAppearances": 117791,
    "hot": [
     {
      "num": "2570",
@@ -1053,10 +1053,10 @@
    "key": "ninelotto",
    "name": "Nine Lotto 4D",
    "zh": "九彩票",
-   "draws": 1458,
+   "draws": 1459,
    "from": "2023-01-01",
-   "to": "2026-12-28",
-   "totalAppearances": 33525,
+   "to": "2026-12-29",
+   "totalAppearances": 33548,
    "hot": [
     {
      "num": "9976",
