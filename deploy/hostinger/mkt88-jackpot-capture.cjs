@@ -4,35 +4,44 @@
  * Magnum's rendered result card shows the total prize pool once it has been
  * won. Its estPrizeAmounts endpoint carries the current Jackpot 1/2 amounts
  * shown to players, while results/latest carries the Jackpot Gold amounts.
- * Da Ma Cai needs a rendered page. Sports Toto's website rejects datacenter
+ * Da Ma Cai's live-draw page reads DrawResult.json from Azure Blob storage.
+ * That file carries the current amounts directly, so it does not depend on
+ * the operator's page layout. Sports Toto's website rejects datacenter
  * requests with 403, but its own app API returns Jackpot1/Jackpot2 directly.
  */
-const { chromium } = require("playwright");
-
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-const first = (text, re) => {
-  const match = re.exec(text);
-  return match ? match[1] : "";
-};
-const last = (text, re) => {
-  const matches = [...text.matchAll(re)];
-  return matches.length ? matches[matches.length - 1][1] : "";
-};
 const amount = (value) => String(value ?? "").replace(/^RM\s*/i, "").replace(/,/g, "").trim();
 
-async function render(ctx, url) {
-  const page = await ctx.newPage();
+const DAMACAI_JSON =
+  "https://prddmcremt1.blob.core.windows.net/drawresult/DrawResult.json" +
+  "?st=2018-05-24T09%3A54%3A31Z&se=2028-05-25T09%3A54%3A00Z&sp=rl&sv=2017-07-29&sr=b" +
+  "&sig=inT8KHVV3QpYI7e7X0ZQ%2BNX%2BlboBg%2Fs%2FX9GTfUhfRGo%3D";
+
+function parseDamacaiJackpots(data) {
+  const source = data && typeof data === "object" ? data : {};
+  return {
+    jp1: amount(source["1+3DJackpot1"]),
+    jp2: amount(source["1+3DJackpot2"]),
+    jp3d: amount(source["3DJackpot"]),
+  };
+}
+
+async function damacai() {
   try {
-    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.waitForTimeout(6000);
-    const text = (await page.evaluate(() => document.body.innerText || "")).replace(/\n+/g, " ");
-    return { status: response ? response.status() : 0, text };
+    const response = await fetch(DAMACAI_JSON, {
+      headers: { Accept: "application/json,text/plain,*/*", "User-Agent": UA },
+      cache: "no-store",
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) {
+      return { status: response.status, jp1: "", jp2: "", jp3d: "", err: "DrawResult HTTP " + response.status };
+    }
+    const data = await response.json();
+    return { status: 200, ...parseDamacaiJackpots(data), err: "" };
   } catch (error) {
-    return { status: 0, text: "", error: error.message.split("\n")[0] };
-  } finally {
-    await page.close();
+    return { status: 0, jp1: "", jp2: "", jp3d: "", err: error.message.split("\n")[0] };
   }
 }
 
@@ -92,28 +101,13 @@ async function sportsToto() {
   }
 }
 
-(async () => {
-  const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
-  const ctx = await browser.newContext({
-    viewport: { width: 1500, height: 950 },
-    userAgent: UA,
-    locale: "en-MY",
-  });
-  const result = {};
+async function main() {
+  const [magnumResult, damacaiResult, totoResult] = await Promise.all([magnum(), damacai(), sportsToto()]);
+  console.log(JSON.stringify({ magnum: magnumResult, damacai: damacaiResult, sportstoto: totoResult }));
+}
 
-  result.magnum = await magnum();
+if (require.main === module) {
+  main().catch((error) => console.log(JSON.stringify({ error: error.message })));
+}
 
-  const damacai = await render(ctx, "https://www.damacai.com.my/");
-  result.damacai = {
-    status: damacai.status,
-    jp1: last(damacai.text, /1\+3D Jackpot 1\s*RM\s*([\d,.]+)/g),
-    jp2: last(damacai.text, /1\+3D Jackpot 2\s*RM\s*([\d,.]+)/g),
-    jp3d: last(damacai.text, /3D Jackpot\s*RM\s*([\d,.]+)/g),
-    err: damacai.error || "",
-  };
-
-  result.sportstoto = await sportsToto();
-
-  console.log(JSON.stringify(result));
-  await browser.close();
-})().catch((error) => console.log(JSON.stringify({ error: error.message })));
+module.exports = { parseDamacaiJackpots };
