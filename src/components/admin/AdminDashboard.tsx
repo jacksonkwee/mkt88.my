@@ -8,6 +8,13 @@ import { SG_CARDS } from "../sites/mkt88/app/sg-cards";
 import LuckyDrawReportAdmin from "./LuckyDrawReportAdmin";
 
 type Any = Record<string, any>;
+type DirectAdSlot = "left" | "right" | "bottom";
+
+const DIRECT_AD_SLOTS: { key: DirectAdSlot; title: string; hint: string }[] = [
+  { key: "left", title: "左侧广告 Left", hint: "显示在电脑版成绩页左侧；宽屏桌面才会出现，避免遮住成绩。" },
+  { key: "right", title: "右侧广告 Right", hint: "显示在电脑版成绩页右侧；宽屏桌面才会出现，避免遮住成绩。" },
+  { key: "bottom", title: "下方广告 Bottom", hint: "显示在所有电脑版成绩页的底部、页脚上方。" },
+];
 
 /**
  * 备用：手动纠正。
@@ -360,7 +367,7 @@ export default function AdminDashboard() {
   const logo = (p: Any) => setC({ ...c, settings: { ...c.settings, logo: { ...c.settings.logo, ...p } } });
   const banner = (p: Any) => setC({ ...c, settings: { ...c.settings, banner: { ...c.settings.banner, ...p } } });
   const ads = (p: Any) => setC({ ...c, ads: { ...c.ads, ...p } });
-  const directTop = (p: Any) => ads({ direct: { ...c.ads.direct, top: { ...c.ads.direct.top, ...p } } });
+  const directAd = (slot: DirectAdSlot, p: Any) => ads({ direct: { ...c.ads.direct, [slot]: { ...(c.ads.direct?.[slot] || {}), ...p } } });
   const placeholder = (p: Any) => ads({ direct: { ...c.ads.direct, placeholder: { ...c.ads.direct.placeholder, ...p } } });
   const manualFor = (cls: string) => {
     const m = (c.manual || {})[cls] as { date?: string; drawNo?: string; text?: string } | undefined;
@@ -369,7 +376,7 @@ export default function AdminDashboard() {
   const setManual = (cls: string, patch: { date?: string; drawNo?: string; text?: string }) =>
     set({ manual: { ...(c.manual || {}), [cls]: { ...manualFor(cls), ...patch } } });
 
-  const upload = async (file: File, kind: "logo" | "banner" | "topAd") => {
+  const upload = async (file: File, kind: "logo" | "banner" | DirectAdSlot) => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = async () => {
@@ -383,7 +390,7 @@ export default function AdminDashboard() {
         const j = await res.json();
         if (kind === "logo") logo({ src: j.url });
         else if (kind === "banner") banner({ src: j.url, enabled: true });
-        else if (kind === "topAd") directTop({ image: j.url, enabled: true });
+        else directAd(kind, { image: j.url, enabled: true });
         setMsg("Image uploaded ✅");
       } else setMsg("Upload failed");
     };
@@ -729,26 +736,35 @@ export default function AdminDashboard() {
         </div>
       </Section>
 
-      <Section id="ads" title="💰 Advertising 广告位" hint="赞助商横幅" openSection={openSection} setOpenSection={setOpenSection}>
-        <p style={{ margin: "4px 0 8px", color: "var(--muted)" }}>Sell this slot to an advertiser, upload their banner + link, and enable it. It shows at the top of every results page.</p>
-        <label style={{ display: "block", margin: "6px 0" }}>
-          <input type="checkbox" checked={c.ads.direct.top.enabled} onChange={(e) => directTop({ enabled: e.target.checked })} /> Enable sponsored banner
-        </label>
-        {c.ads.direct.top.image ? (
-          <div style={{ margin: "8px 0" }}>
-            <img src={c.ads.direct.top.image} alt="ad" style={{ maxWidth: "100%", maxHeight: 90, background: "var(--j-border)", borderRadius: 6 }} />
-            <button onClick={() => directTop({ image: "" })} style={{ marginLeft: 10 }}>Remove image</button>
-          </div>
-        ) : <p style={{ color: "var(--muted)" }}>No banner uploaded.</p>}
-        <label style={label as any}>Banner image (.png/.jpg/.jpeg)
-          <input type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" onChange={(e) => e.target.files && upload(e.target.files[0], "topAd")} />
-        </label>
-        <label style={label as any}>Advertiser link (URL)
-          <input style={input} value={c.ads.direct.top.link} onChange={(e) => directTop({ link: e.target.value })} placeholder="https://advertiser.example" />
-        </label>
+      <Section id="ads" title="💰 Advertising 广告位" hint="左侧 / 右侧 / 下方" openSection={openSection} setOpenSection={setOpenSection}>
+        <p style={{ margin: "4px 0 8px", color: "var(--muted)" }}>分别设置电脑版成绩页的左侧、右侧和下方三个广告位。每个广告位可以单独启用、上传图片并填写跳转链接。</p>
+        {DIRECT_AD_SLOTS.map((slot) => {
+          const ad = c.ads.direct?.[slot.key] || {};
+          return (
+            <div key={slot.key} style={{ borderTop: "1px solid var(--j-border)", marginTop: 14, paddingTop: 12 }}>
+              <h4 style={{ margin: "0 0 4px", fontSize: 15 }}>{slot.title}</h4>
+              <p style={{ margin: "0 0 8px", color: "var(--muted)" }}>{slot.hint}</p>
+              <label style={{ display: "block", margin: "6px 0" }}>
+                <input type="checkbox" checked={!!ad.enabled} onChange={(e) => directAd(slot.key, { enabled: e.target.checked })} /> Enable sponsored banner
+              </label>
+              {ad.image ? (
+                <div style={{ margin: "8px 0" }}>
+                  <img src={ad.image} alt={`${slot.title} preview`} style={{ maxWidth: slot.key === "bottom" ? "100%" : 220, maxHeight: slot.key === "bottom" ? 90 : 360, width: "auto", height: "auto", background: "var(--j-border)", borderRadius: 6 }} />
+                  <button onClick={() => directAd(slot.key, { image: "" })} style={{ marginLeft: 10 }}>Remove image</button>
+                </div>
+              ) : <p style={{ color: "var(--muted)" }}>No banner uploaded.</p>}
+              <label style={label as any}>Banner image (.png/.jpg/.jpeg)
+                <input type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" onChange={(e) => e.target.files && upload(e.target.files[0], slot.key)} />
+              </label>
+              <label style={label as any}>Advertiser link (URL)
+                <input style={input} value={ad.link || ""} onChange={(e) => directAd(slot.key, { link: e.target.value })} placeholder="https://advertiser.example" />
+              </label>
+            </div>
+          );
+        })}
         <hr />
         <label style={{ display: "block", margin: "6px 0" }}>
-          <input type="checkbox" checked={c.ads.direct.placeholder.enabled} onChange={(e) => placeholder({ enabled: e.target.checked })} /> Show "Advertise Here" box (when no sponsor yet)
+          <input type="checkbox" checked={c.ads.direct.placeholder.enabled} onChange={(e) => placeholder({ enabled: e.target.checked })} /> Show "Advertise Here" box at the bottom (when no bottom sponsor yet)
         </label>
         <label style={label as any}>Box text
           <input style={input} value={c.ads.direct.placeholder.text} onChange={(e) => placeholder({ text: e.target.value })} />

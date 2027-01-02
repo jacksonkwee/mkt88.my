@@ -21,7 +21,7 @@ export default function Lotto4d() {
       <h1 className="sr-only">Lotto 4D, 豪龙 4D Dragon, 9 Lotto, Perdana, Lucky HariHari 开彩成绩</h1>
       <RegionButtons />
       <Lotto4DPage />
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
     </>
   );

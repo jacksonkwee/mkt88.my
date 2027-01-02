@@ -232,7 +232,7 @@ export default async function MagnumJackpotPage() {
           <a href="/result/power-toto">Power Toto 6/55 winning numbers and jackpot</a>
         </p>
       </main>
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
     </>
   );

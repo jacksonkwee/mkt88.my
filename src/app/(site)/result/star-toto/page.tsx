@@ -194,7 +194,7 @@ export default async function StarTotoPage() {
           <a href="/result/magnum-4d-jackpot">Magnum 4D Jackpot 1, Jackpot 2 and Jackpot Gold</a>
         </p>
       </main>
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
     </>
   );

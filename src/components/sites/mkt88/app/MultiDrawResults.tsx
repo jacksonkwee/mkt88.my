@@ -3,7 +3,6 @@
 import LotteryCard, { type LotteryCardData } from "./LotteryCard";
 import rawLotto from "./lotto-data.json";
 import LiveResults from "./LiveResults";
-import DirectTopAd from "./DirectTopAd";
 import { hariIds, hariNightFirst, perdanaIds, perdanaNightFirst } from "./draw-order";
 import { useDrawOrder } from "./use-draw-order";
 import { overridesFor, useSnap } from "./use-live-snapshot";
@@ -57,7 +56,6 @@ export default function MultiDrawResults({ snap: serverSnap, hideLogos }: { snap
     <main className="container flex-shrink-0">
       <div className="row">
         <div className="col-sm-12">
-          <DirectTopAd />
           <div id="row">
             {rows.map((row, ri) => (
               <div key={ri} className="row mx-0">

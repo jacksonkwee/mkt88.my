@@ -63,7 +63,7 @@ export default async function EastPage({ params }: { params: Promise<{ op: strin
           </div>
         </main>
       </div>
-      <Footer />
+      <Footer resultAds />
     </>
   );
 }

@@ -4,7 +4,6 @@ import RegionButtons from "../../../components/sites/mkt88/app/RegionButtons";
 import LotteryGrid from "../../../components/sites/mkt88/app/LotteryGrid";
 import Footer from "../../../components/sites/mkt88/app/Footer";
 import LiveResults from "../../../components/sites/mkt88/app/LiveResults";
-import DirectTopAd from "../../../components/sites/mkt88/app/DirectTopAd";
 import GoogleAdsense from "../../../components/GoogleAdsense";
 
 export const metadata: Metadata = {
@@ -22,12 +21,11 @@ export default function FourDResultsPage() {
       <main className="container flex-shrink-0">
         <div className="row">
           <div className="col-sm-12">
-            <DirectTopAd />
             <LotteryGrid />
           </div>
         </div>
       </main>
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
       <LiveResults />
     </>

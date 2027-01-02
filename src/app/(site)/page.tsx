@@ -7,7 +7,6 @@ import AppStoreBanner from "../../components/sites/mkt88/app/AppStoreBanner";
 import LiveResults from "../../components/sites/mkt88/app/LiveResults";
 import LiveStatusBar from "../../components/LiveStatusBar";
 import { getSnapshotForRender } from "../../lib/live-snapshot";
-import DirectTopAd from "../../components/sites/mkt88/app/DirectTopAd";
 import GoogleAdsense from "../../components/GoogleAdsense";
 import SeoText from "../../components/SeoText";
 import type { Metadata } from "next";
@@ -55,7 +54,6 @@ export default async function Home() {
       <main className="container flex-shrink-0">
         <div className="row">
           <div className="col-sm-12">
-            <DirectTopAd />
             <LiveStatusBar />
             <LotteryGrid snap={snapProp} />
           </div>
@@ -81,7 +79,7 @@ export default async function Home() {
           { href: "/sabah-sarawak-4d-results", label: "Sabah Sarawak 东马" }
         ]}
       />
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
       <LiveResults />
     </>

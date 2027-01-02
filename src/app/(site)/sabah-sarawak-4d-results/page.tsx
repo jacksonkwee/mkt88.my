@@ -93,7 +93,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
           { href: "/number-history", label: "Number History" }
         ]}
       />
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
     </>
   );

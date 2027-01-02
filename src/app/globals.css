@@ -95,6 +95,56 @@ body {
   color: var(--j-ink);
 }
 
+/* The admin's three sponsored placements: left rail, right rail and below
+   results on the desktop website. Bottom uses the site's lg breakpoint; the
+   side rails wait for xl so they sit in the gutters without covering results.
+   The installed Android app keeps its own AdMob slots. */
+.mkt-result-ad { display: none; }
+@media (min-width: 992px) {
+  body:not(.mkt-in-app) .mkt-result-ad--bottom {
+    display: block;
+    max-width: 960px;
+    margin: 10px auto;
+    padding: 0 15px;
+    text-align: center;
+  }
+  body:not(.mkt-in-app) .mkt-result-ad img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+  }
+  body:not(.mkt-in-app) .mkt-result-ad a { display: block; }
+}
+@media (min-width: 1200px) {
+  body:not(.mkt-in-app) .mkt-result-ad { display: block; }
+  body:not(.mkt-in-app) .mkt-result-ad--bottom { max-width: 1050px; }
+  body:not(.mkt-in-app) .mkt-result-ad--left,
+  body:not(.mkt-in-app) .mkt-result-ad--right {
+    --mkt-rail-width: clamp(56px, calc((100% - 1050px) / 2 - 18px), 160px);
+    position: fixed;
+    top: 120px;
+    z-index: 1018;
+    width: var(--mkt-rail-width);
+    max-height: calc(100vh - 136px);
+    margin: 0;
+    text-align: center;
+  }
+  body:not(.mkt-in-app) .mkt-result-ad--left {
+    left: calc((100% - 1050px) / 4 - var(--mkt-rail-width) / 2);
+  }
+  body:not(.mkt-in-app) .mkt-result-ad--right {
+    right: calc((100% - 1050px) / 4 - var(--mkt-rail-width) / 2);
+  }
+  body:not(.mkt-in-app) .mkt-result-ad--left img,
+  body:not(.mkt-in-app) .mkt-result-ad--right img {
+    width: auto;
+    max-height: calc(100vh - 136px);
+    object-fit: contain;
+  }
+}
+
 /*
  * The two pages built out of Bootstrap's own parts - /statistics and
  * /draw-schedule - still wore Bootstrap's greys: a cold blue-grey note box

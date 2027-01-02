@@ -47,7 +47,7 @@ export default async function PastDatePage({ params }: { params: Promise<{ date:
       <h1 className="sr-only">Past 4D Results {date} 过去开彩记录</h1>
       <RegionButtons />
       <PastResultsView date={date} />
-      <Footer />
+      <Footer resultAds />
       {PAST_DATES.includes(date) ? <GoogleAdsense /> : null}
     </>
   );

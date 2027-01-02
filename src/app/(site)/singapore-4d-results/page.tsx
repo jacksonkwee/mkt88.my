@@ -47,7 +47,7 @@ export default async function Page() {
           { href: "/", label: "Malaysia 4D Results" }
         ]}
       />
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
     </>
   );

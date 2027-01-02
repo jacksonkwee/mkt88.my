@@ -1,7 +1,6 @@
 import { rewriteHtml, stripAdHtml } from "./site-paths";
 import { sanitizeResultHtml } from "../../../../lib/sanitize-result-html.mjs";
 import LiveResults from "./LiveResults";
-import DirectTopAd from "./DirectTopAd";
 
 /**
  * Renders a captured page-content snapshot (innerHTML of the original
@@ -18,7 +17,6 @@ export default function SnapshotPage({ html, hideLogos }: { html: string; hideLo
     <main className={"container flex-shrink-0" + (hideLogos ? " mkt-hide-card-logos" : "")}>
       <div className="row">
         <div className="col-sm-12">
-          <DirectTopAd />
           {/* The inline boot script fills this captured board before hydration. */}
           <div suppressHydrationWarning dangerouslySetInnerHTML={{ __html: content }} />
         </div>

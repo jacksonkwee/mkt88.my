@@ -128,7 +128,7 @@ export default async function GamePage({ params }: { params: Promise<{ game: str
           </div>
         </section>
       ) : null}
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
       <LiveResults />
     </>

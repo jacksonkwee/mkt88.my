@@ -39,7 +39,7 @@ export default async function PastResultsPage() {
           { href: "/lotto-4d", label: "Lotto 4D 柬埔寨" }
         ]}
       />
-      <Footer />
+      <Footer resultAds />
       <GoogleAdsense />
     </>
   );

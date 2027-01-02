@@ -3,7 +3,15 @@ import path from "path";
 import { firestoreGet, firestorePut, pushConfigured } from "./fcm";
 
 export interface AdUnit { enabled: boolean; image: string; link: string; }
-export interface DirectAds { top: AdUnit; placeholder: { enabled: boolean; text: string; link: string }; }
+export interface DirectAds {
+  left: AdUnit;
+  right: AdUnit;
+  bottom: AdUnit;
+  placeholder: { enabled: boolean; text: string; link: string };
+}
+
+/** Older saves only had `top`; reads fold it into `bottom` until the next save. */
+type StoredDirectAds = Partial<DirectAds> & { top?: Partial<AdUnit> };
 
 export interface SiteContent {
   notice: { enabled: boolean; text: string; bg: string; color: string; fx: string; startsAt: string; endsAt: string };
@@ -52,6 +60,8 @@ const CONTENT_CACHE_MS = 5 * 60_000;
 let cachedContent: { at: number; value: SiteContent } | null = null;
 
 const emptyUnit = (): AdUnit => ({ enabled: false, image: "", link: "" });
+const mergeUnit = (...parts: (Partial<AdUnit> | undefined)[]): AdUnit =>
+  parts.reduce<AdUnit>((unit, part) => ({ ...unit, ...(part || {}) }), emptyUnit());
 
 export const DEFAULTS: SiteContent = {
   /* J's own tint for the announcement: the Bootstrap warning yellow was the one
@@ -79,7 +89,12 @@ export const DEFAULTS: SiteContent = {
     topSlot: "",
     inContentSlot: "",
     footerSlot: "",
-    direct: { top: emptyUnit(), placeholder: { enabled: false, text: "Advertise Here — contact mkt88.my", link: "" } },
+    direct: {
+      left: emptyUnit(),
+      right: emptyUnit(),
+      bottom: emptyUnit(),
+      placeholder: { enabled: false, text: "Advertise Here — contact mkt88.my", link: "" },
+    },
   },
 };
 
@@ -88,8 +103,10 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** Fill in anything a stored copy leaves out, so old saves keep working. */
 function merge(base: Partial<SiteContent>, patch: Partial<SiteContent>): SiteContent {
   const d = clone(DEFAULTS);
-  const a: Partial<SiteContent["ads"]> = base.ads || {};
-  const b: Partial<SiteContent["ads"]> = patch.ads || {};
+  const a = (base.ads || {}) as Partial<SiteContent["ads"]> & { direct?: StoredDirectAds };
+  const b = (patch.ads || {}) as Partial<SiteContent["ads"]> & { direct?: StoredDirectAds };
+  const da: StoredDirectAds = a.direct || {};
+  const db: StoredDirectAds = b.direct || {};
   return {
     ...d, ...base, ...patch,
     copyright: patch.copyright ?? base.copyright ?? d.copyright,
@@ -103,9 +120,10 @@ function merge(base: Partial<SiteContent>, patch: Partial<SiteContent>): SiteCon
     ads: {
       ...d.ads, ...a, ...b,
       direct: {
-        ...d.ads.direct, ...(a.direct || {}), ...(b.direct || {}),
-        top: { ...d.ads.direct.top, ...((a.direct || {}).top || {}), ...((b.direct || {}).top || {}) },
-        placeholder: { ...d.ads.direct.placeholder, ...((a.direct || {}).placeholder || {}), ...((b.direct || {}).placeholder || {}) },
+        left: mergeUnit(d.ads.direct.left, da.left, db.left),
+        right: mergeUnit(d.ads.direct.right, da.right, db.right),
+        bottom: mergeUnit(d.ads.direct.bottom, da.bottom ?? da.top, db.bottom ?? db.top),
+        placeholder: { ...d.ads.direct.placeholder, ...(da.placeholder || {}), ...(db.placeholder || {}) },
       },
     },
   };
