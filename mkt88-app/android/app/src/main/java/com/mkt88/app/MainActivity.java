@@ -1,12 +1,15 @@
 package com.mkt88.app;
 
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,6 +19,7 @@ import android.webkit.WebView;
 import android.webkit.WebResourceRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import androidx.core.splashscreen.SplashScreen;
 
@@ -28,28 +32,60 @@ import com.google.android.gms.ads.AdSize;
 import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.initialization.AdapterStatus;
 import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.appupdate.AppUpdateOptions;
 import com.google.android.play.core.install.model.AppUpdateType;
 import com.google.android.play.core.install.model.UpdateAvailability;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
 /**
  * MKT 4D app.
  *
- * AdMob is used for in-app advertising. AdSense is intentionally skipped on the
- * website when it is opened inside this app (see the web-side app detector).
+ * The website admin's Bottom banner is preferred for in-app advertising, with
+ * AdMob as the fallback. AdSense and the website's side ads are intentionally
+ * skipped when the website is opened inside this app.
  */
 public class MainActivity extends BridgeActivity {
   private static final int APP_UPDATE_REQUEST = 1001;
   private static final int MAX_RESULT_BYTES = 2 * 1024 * 1024;
+  private static final String AD_DIAG_TAG = "MKT88AdsDiag";
+  private static final String SITE_CONTENT_URL = "https://www.mkt88.my/api/site-content";
+  private static final int AD_HTTP_CONNECT_MS = 6000;
+  private static final int AD_CONFIG_READ_MS = 10000;
+  private static final int AD_IMAGE_READ_MS = 15000;
+  private static final int MAX_AD_CONFIG_BYTES = 2 * 1024 * 1024;
+  private static final int MAX_AD_IMAGE_BYTES = 8 * 1024 * 1024;
   private volatile boolean webViewReady = false;
   private AppUpdateManager appUpdateManager;
   private final Handler appHandler = new Handler(Looper.getMainLooper());
   private AdView bannerAd;
+  private ImageView sponsoredAdView;
   private static final String HOME_URL = "https://www.mkt88.my/app";
   private boolean stalePageRecoveryStarted = false;
   private boolean homeClassRepairSent = false;
+  private volatile boolean adsInitializationStarted = false;
+  private volatile boolean adsInitialized = false;
+  private volatile boolean sponsoredAdCheckStarted = false;
+  private volatile boolean sponsoredAdShown = false;
+
+  private static final class SponsoredAd {
+    final Bitmap bitmap;
+    final String link;
+
+    SponsoredAd(Bitmap bitmap, String link) {
+      this.bitmap = bitmap;
+      this.link = link;
+    }
+  }
 
   private final class MktWebViewClient extends BridgeWebViewClient {
     MktWebViewClient(Bridge bridge) {
@@ -124,11 +160,9 @@ public class MainActivity extends BridgeActivity {
     // the logo forever. It used to be 1500ms, which dropped the logo onto the
     // bare red backdrop about a second before the page appeared.
     appHandler.postDelayed(this::markWebViewReady, 15000);
-    // Ads wait ten seconds now. At 2.5s the AdMob initialisation and the first
-    // banner load landed exactly when people tap their first game, and on a
-    // slower phone that first tap felt dead while the ad SDK worked. Nothing
-    // about the first ten seconds needs an ad.
-    appHandler.postDelayed(this::initializeAds, 10000);
+    // Prefer the banner configured in the website admin's Bottom slot. AdMob
+    // is initialized only when that slot is disabled or cannot be loaded.
+    appHandler.post(this::loadSponsoredBannerOrAds);
   }
 
   @Override
@@ -148,6 +182,7 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onResume() {
     super.onResume();
+    if (adsInitialized && bannerAd == null && !isFinishing()) createBannerAd();
     if (bannerAd != null) bannerAd.resume();
   }
 
@@ -160,6 +195,14 @@ public class MainActivity extends BridgeActivity {
   @Override
   public void onDestroy() {
     appHandler.removeCallbacksAndMessages(null);
+    if (sponsoredAdView != null) {
+      sponsoredAdView.setOnClickListener(null);
+      sponsoredAdView.setImageDrawable(null);
+      ViewGroup parent = (ViewGroup) sponsoredAdView.getParent();
+      if (parent != null) parent.removeView(sponsoredAdView);
+      sponsoredAdView = null;
+    }
+    sponsoredAdShown = false;
     if (bannerAd != null) {
       bannerAd.destroy();
       bannerAd = null;
@@ -370,23 +413,218 @@ public class MainActivity extends BridgeActivity {
     }
   }
 
-  private void initializeAds() {
-    if (bannerAd != null || isFinishing()) return;
+  /**
+   * The admin's Bottom slot wins over AdMob. The public site-content endpoint
+   * is the same source the website uses, so an enabled image + link appears at
+   * the bottom of every app screen. If the slot is off or unusable, AdMob runs
+   * exactly as before.
+   */
+  private void loadSponsoredBannerOrAds() {
+    if (isFinishing() || sponsoredAdCheckStarted || sponsoredAdShown || bannerAd != null) return;
+    sponsoredAdCheckStarted = true;
+    new Thread(() -> {
+      SponsoredAd ad = null;
+      try {
+        ad = fetchSponsoredAd();
+      } catch (Exception e) {
+        Log.w(AD_DIAG_TAG, "Backend Bottom ad check failed", e);
+      }
+      final SponsoredAd resolved = ad;
+      runOnUiThread(() -> {
+        if (isFinishing() || isDestroyed()) return;
+        if (resolved != null) {
+          showSponsoredAd(resolved);
+        } else {
+          Log.i(AD_DIAG_TAG, "No usable backend Bottom ad; falling back to AdMob");
+          initializeAds();
+        }
+      });
+    }, "mkt-bottom-ad").start();
+  }
+
+  private SponsoredAd fetchSponsoredAd() throws Exception {
+    byte[] body = downloadAdBytes(SITE_CONTENT_URL, MAX_AD_CONFIG_BYTES, AD_CONFIG_READ_MS, true);
+    org.json.JSONObject root = new org.json.JSONObject(new String(body, StandardCharsets.UTF_8));
+    org.json.JSONObject ads = root.optJSONObject("ads");
+    org.json.JSONObject direct = ads != null ? ads.optJSONObject("direct") : null;
+    if (direct == null) return null;
+    org.json.JSONObject bottom = direct.optJSONObject("bottom");
+    if (bottom == null) bottom = direct.optJSONObject("top");
+    if (bottom == null || !bottom.optBoolean("enabled", false)) return null;
+
+    String image = bottom.optString("image", "").trim();
+    if (image.isEmpty()) return null;
+    URL imageUrl = new URL(new URL(SITE_CONTENT_URL), image);
+    if (!"https".equalsIgnoreCase(imageUrl.getProtocol())) {
+      Log.w(AD_DIAG_TAG, "Backend Bottom ad image is not HTTPS; falling back to AdMob");
+      return null;
+    }
+
+    byte[] imageBytes = downloadAdBytes(imageUrl.toString(), MAX_AD_IMAGE_BYTES, AD_IMAGE_READ_MS, false);
+    Bitmap bitmap = decodeAdBitmap(imageBytes);
+    if (bitmap == null) return null;
+    Log.i(AD_DIAG_TAG, "Backend Bottom ad ready; image=" + bitmap.getWidth() + "x" + bitmap.getHeight());
+    return new SponsoredAd(bitmap, bottom.optString("link", "").trim());
+  }
+
+  private byte[] downloadAdBytes(String address, int maxBytes, int readTimeoutMs, boolean noCache) throws IOException {
+    HttpURLConnection connection = null;
     try {
-      MobileAds.initialize(this, initializationStatus -> runOnUiThread(this::createBannerAd));
-    } catch (Exception ignored) {
+      connection = (HttpURLConnection) new URL(address).openConnection();
+      connection.setConnectTimeout(AD_HTTP_CONNECT_MS);
+      connection.setReadTimeout(readTimeoutMs);
+      connection.setInstanceFollowRedirects(true);
+      connection.setRequestProperty("Accept", "application/json, image/*, */*");
+      if (noCache) {
+        connection.setUseCaches(false);
+        connection.setRequestProperty("Cache-Control", "no-cache");
+      }
+      int status = connection.getResponseCode();
+      if (status < 200 || status >= 300) throw new IOException("HTTP " + status);
+      int declared = connection.getContentLength();
+      if (declared > maxBytes) throw new IOException("Response too large: " + declared);
+      try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+        byte[] buffer = new byte[8192];
+        int total = 0;
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+          total += count;
+          if (total > maxBytes) throw new IOException("Response exceeded " + maxBytes + " bytes");
+          output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+      }
+    } finally {
+      if (connection != null) connection.disconnect();
+    }
+  }
+
+  private Bitmap decodeAdBitmap(byte[] data) {
+    if (data == null || data.length == 0) return null;
+    BitmapFactory.Options bounds = new BitmapFactory.Options();
+    bounds.inJustDecodeBounds = true;
+    BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+    int sample = 1;
+    while (bounds.outWidth / sample > 2160 || bounds.outHeight / sample > 2160) sample *= 2;
+    BitmapFactory.Options options = new BitmapFactory.Options();
+    options.inSampleSize = sample;
+    options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+    return BitmapFactory.decodeByteArray(data, 0, data.length, options);
+  }
+
+  private void showSponsoredAd(SponsoredAd ad) {
+    ViewGroup root = findViewById(android.R.id.content);
+    if (root == null) {
+      Log.w(AD_DIAG_TAG, "Backend Bottom ad could not attach; falling back to AdMob");
+      initializeAds();
+      return;
+    }
+    ImageView view = new ImageView(this);
+    view.setAdjustViewBounds(true);
+    view.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    view.setBackgroundColor(Color.WHITE);
+    int screenHeight = getResources().getDisplayMetrics().heightPixels;
+    int maxHeight = Math.max(dpToPx(80), Math.round(screenHeight * 0.28f));
+    view.setMaxHeight(maxHeight);
+    view.setImageBitmap(ad.bitmap);
+    view.setContentDescription("Advertisement");
+    if (isWebLink(ad.link)) {
+      view.setClickable(true);
+      view.setOnClickListener(v -> openSponsoredLink(ad.link));
+    }
+    view.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+      int height = bottom - top;
+      if (height > 0 && sponsoredAdView == v && !isFinishing()) setWebViewBottomPaddingPx(height);
+    });
+    FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.WRAP_CONTENT,
+        Gravity.BOTTOM
+    );
+    root.addView(view, params);
+    sponsoredAdView = view;
+    sponsoredAdShown = true;
+    Log.i(AD_DIAG_TAG, "Showing backend Bottom ad instead of AdMob");
+  }
+
+  private boolean isWebLink(String link) {
+    if (link == null || link.isEmpty()) return false;
+    Uri uri = Uri.parse(link);
+    String scheme = uri.getScheme();
+    return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
+        && uri.getHost() != null
+        && !uri.getHost().isEmpty();
+  }
+
+  private void openSponsoredLink(String link) {
+    if (!isWebLink(link)) return;
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
+    } catch (Exception e) {
+      Log.w(AD_DIAG_TAG, "Could not open backend Bottom ad link", e);
+    }
+  }
+
+  private int dpToPx(int dp) {
+    return Math.round(dp * getResources().getDisplayMetrics().density);
+  }
+
+  private void initializeAds() {
+    Log.i(AD_DIAG_TAG, "initializeAds called; bannerAd=" + (bannerAd != null)
+        + "; started=" + adsInitializationStarted
+        + "; initialized=" + adsInitialized
+        + "; finishing=" + isFinishing());
+    if (bannerAd != null || sponsoredAdShown || isFinishing() || adsInitializationStarted) return;
+    adsInitializationStarted = true;
+    try {
+      MobileAds.initialize(this, initializationStatus -> {
+        StringBuilder adapters = new StringBuilder();
+        for (Map.Entry<String, AdapterStatus> entry
+            : initializationStatus.getAdapterStatusMap().entrySet()) {
+          if (adapters.length() > 0) adapters.append(", ");
+          adapters.append(entry.getKey())
+              .append('=')
+              .append(entry.getValue().getInitializationState());
+        }
+        Log.i(AD_DIAG_TAG, "MobileAds initialization complete: " + adapters);
+        adsInitialized = true;
+        runOnUiThread(this::createBannerAd);
+      });
+      appHandler.postDelayed(this::retryAdsInitializationIfNeeded, 15000);
+    } catch (Exception e) {
+      adsInitializationStarted = false;
+      Log.e(AD_DIAG_TAG, "MobileAds.initialize failed", e);
+      appHandler.postDelayed(this::initializeAds, AD_RETRY_MS[0]);
       // Ad failure must never stop the results app from working.
     }
   }
 
+  private void retryAdsInitializationIfNeeded() {
+    if (isFinishing() || adsInitialized || bannerAd != null) return;
+    Log.w(AD_DIAG_TAG, "MobileAds initialization still incomplete after 15s; retrying");
+    adsInitializationStarted = false;
+    initializeAds();
+  }
+
   private void createBannerAd() {
-    if (bannerAd != null || isFinishing()) return;
+    Log.i(AD_DIAG_TAG, "createBannerAd called");
+    if (bannerAd != null || sponsoredAdShown || isFinishing()) {
+      Log.i(AD_DIAG_TAG, "createBannerAd skipped; bannerAd=" + (bannerAd != null)
+          + "; finishing=" + isFinishing());
+      return;
+    }
 
     ViewGroup root = findViewById(android.R.id.content);
-    if (root == null) return;
+    if (root == null) {
+      Log.e(AD_DIAG_TAG, "createBannerAd failed: root view is null");
+      appHandler.postDelayed(this::createBannerAd, 500);
+      return;
+    }
 
     bannerAd = new AdView(this);
     bannerAd.setAdUnitId(getString(R.string.admob_banner_unit_id));
+    Log.i(AD_DIAG_TAG, "Banner unit=" + getString(R.string.admob_banner_unit_id));
     bannerAd.setAdSize(AdSize.BANNER);
     bannerAd.setAlpha(0f);
 
@@ -400,6 +638,7 @@ public class MainActivity extends BridgeActivity {
     bannerAd.setAdListener(new AdListener() {
       @Override
       public void onAdLoaded() {
+        Log.i(AD_DIAG_TAG, "onAdLoaded");
         if (bannerAd == null) return;
         adAttempts = 0;
         setWebViewBottomPadding(60);
@@ -408,6 +647,9 @@ public class MainActivity extends BridgeActivity {
 
       @Override
       public void onAdFailedToLoad(LoadAdError adError) {
+        Log.w(AD_DIAG_TAG, "onAdFailedToLoad code=" + adError.getCode()
+            + "; domain=" + adError.getDomain()
+            + "; message=" + adError.getMessage());
         if (bannerAd == null || isFinishing()) return;
         long delay = AD_RETRY_MS[Math.min(adAttempts, AD_RETRY_MS.length - 1)];
         adAttempts++;
@@ -415,17 +657,27 @@ public class MainActivity extends BridgeActivity {
       }
     });
 
-    bannerAd.loadAd(new AdRequest.Builder().build());
+    requestBannerAd();
+  }
+
+  private void requestBannerAd() {
+    if (bannerAd == null || isFinishing()) return;
+    try {
+      Log.i(AD_DIAG_TAG, "Banner AdView.loadAd called");
+      bannerAd.loadAd(new AdRequest.Builder().build());
+    } catch (Exception e) {
+      long delay = AD_RETRY_MS[Math.min(adAttempts, AD_RETRY_MS.length - 1)];
+      adAttempts++;
+      Log.e(AD_DIAG_TAG, "Banner AdView.loadAd failed; retry in " + delay + "ms", e);
+      appHandler.postDelayed(this::reloadBanner, delay);
+    }
   }
 
   /** Ask AdMob again. The view is reused, so nothing flickers when it does fill. */
   private void reloadBanner() {
     if (bannerAd == null || isFinishing()) return;
-    try {
-      bannerAd.loadAd(new AdRequest.Builder().build());
-    } catch (Exception ignored) {
-      // Ad failure must never stop the results app from working.
-    }
+    Log.i(AD_DIAG_TAG, "reloadBanner attempt=" + adAttempts);
+    requestBannerAd();
   }
 
   private void removeBannerAd() {
@@ -438,10 +690,13 @@ public class MainActivity extends BridgeActivity {
   }
 
   private void setWebViewBottomPadding(int dp) {
+    setWebViewBottomPaddingPx(dpToPx(dp));
+  }
+
+  private void setWebViewBottomPaddingPx(int px) {
     WebView webView = getBridge() != null ? getBridge().getWebView() : null;
     if (webView == null) return;
-    int px = (int) (dp * getResources().getDisplayMetrics().density);
-    webView.setPadding(0, 0, 0, px);
+    webView.setPadding(0, 0, 0, Math.max(0, px));
     webView.setClipToPadding(false);
   }
 
@@ -452,9 +707,7 @@ public class MainActivity extends BridgeActivity {
   private void markWebViewReady() {
     if (webViewReady) return;
     webViewReady = true;
-    appHandler.removeCallbacksAndMessages(null);
-    // Re-schedule only the AdMob initialization that may have been removed.
-    if (bannerAd == null) appHandler.postDelayed(this::initializeAds, 250);
+    Log.i(AD_DIAG_TAG, "markWebViewReady; bannerAd=" + (bannerAd != null));
   }
 
   private boolean isPageReady(String value) {
