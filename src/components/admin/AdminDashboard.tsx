@@ -8,11 +8,13 @@ import { SG_CARDS } from "../sites/mkt88/app/sg-cards";
 import LuckyDrawReportAdmin from "./LuckyDrawReportAdmin";
 
 type Any = Record<string, any>;
-type DirectAdSlot = "left" | "right" | "bottom";
+type DirectAdSlot = "leftTop" | "leftBottom" | "rightTop" | "rightBottom" | "bottom";
 
 const DIRECT_AD_SLOTS: { key: DirectAdSlot; title: string; hint: string }[] = [
-  { key: "left", title: "左侧广告 Left", hint: "显示在电脑版成绩页左侧；宽屏桌面才会出现，避免遮住成绩。" },
-  { key: "right", title: "右侧广告 Right", hint: "显示在电脑版成绩页右侧；宽屏桌面才会出现，避免遮住成绩。" },
+  { key: "leftTop", title: "左上广告 Left Top", hint: "显示在电脑版成绩页左侧上方；宽屏桌面才会出现。" },
+  { key: "leftBottom", title: "左下广告 Left Bottom", hint: "显示在电脑版成绩页左侧下方；与左上广告自动分配高度，避免重叠。" },
+  { key: "rightTop", title: "右上广告 Right Top", hint: "显示在电脑版成绩页右侧上方；宽屏桌面才会出现。" },
+  { key: "rightBottom", title: "右下广告 Right Bottom", hint: "显示在电脑版成绩页右侧下方；与右上广告自动分配高度，避免重叠。" },
   { key: "bottom", title: "下方广告 Bottom", hint: "显示在所有电脑版成绩页的底部、页脚上方。" },
 ];
 
@@ -736,8 +738,8 @@ export default function AdminDashboard() {
         </div>
       </Section>
 
-      <Section id="ads" title="💰 Advertising 广告位" hint="左侧 / 右侧 / 下方" openSection={openSection} setOpenSection={setOpenSection}>
-        <p style={{ margin: "4px 0 8px", color: "var(--muted)" }}>分别设置电脑版成绩页的左侧、右侧和下方三个广告位。每个广告位可以单独启用、上传图片并填写跳转链接。</p>
+      <Section id="ads" title="💰 Advertising 广告位" hint="左上 / 左下 / 右上 / 右下 / 下方" openSection={openSection} setOpenSection={setOpenSection}>
+        <p style={{ margin: "4px 0 8px", color: "var(--muted)" }}>分别设置电脑版成绩页的左上、左下、右上、右下和下方五个广告位。每个广告位可以单独启用、上传图片并填写跳转链接。</p>
         {DIRECT_AD_SLOTS.map((slot) => {
           const ad = c.ads.direct?.[slot.key] || {};
           return (

@@ -4,14 +4,20 @@ import { firestoreGet, firestorePut, pushConfigured } from "./fcm";
 
 export interface AdUnit { enabled: boolean; image: string; link: string; }
 export interface DirectAds {
-  left: AdUnit;
-  right: AdUnit;
+  leftTop: AdUnit;
+  leftBottom: AdUnit;
+  rightTop: AdUnit;
+  rightBottom: AdUnit;
   bottom: AdUnit;
   placeholder: { enabled: boolean; text: string; link: string };
 }
 
-/** Older saves only had `top`; reads fold it into `bottom` until the next save. */
-type StoredDirectAds = Partial<DirectAds> & { top?: Partial<AdUnit> };
+/** Older saves had one top slot and then one slot per side; reads fold them into the new positions. */
+type StoredDirectAds = Partial<DirectAds> & {
+  top?: Partial<AdUnit>;
+  left?: Partial<AdUnit>;
+  right?: Partial<AdUnit>;
+};
 
 export interface SiteContent {
   notice: { enabled: boolean; text: string; bg: string; color: string; fx: string; startsAt: string; endsAt: string };
@@ -90,8 +96,10 @@ export const DEFAULTS: SiteContent = {
     inContentSlot: "",
     footerSlot: "",
     direct: {
-      left: emptyUnit(),
-      right: emptyUnit(),
+      leftTop: emptyUnit(),
+      leftBottom: emptyUnit(),
+      rightTop: emptyUnit(),
+      rightBottom: emptyUnit(),
       bottom: emptyUnit(),
       placeholder: { enabled: false, text: "Advertise Here — contact mkt88.my", link: "" },
     },
@@ -120,8 +128,10 @@ function merge(base: Partial<SiteContent>, patch: Partial<SiteContent>): SiteCon
     ads: {
       ...d.ads, ...a, ...b,
       direct: {
-        left: mergeUnit(d.ads.direct.left, da.left, db.left),
-        right: mergeUnit(d.ads.direct.right, da.right, db.right),
+        leftTop: mergeUnit(d.ads.direct.leftTop, da.leftTop ?? da.left, db.leftTop ?? db.left),
+        leftBottom: mergeUnit(d.ads.direct.leftBottom, da.leftBottom, db.leftBottom),
+        rightTop: mergeUnit(d.ads.direct.rightTop, da.rightTop ?? da.right, db.rightTop ?? db.right),
+        rightBottom: mergeUnit(d.ads.direct.rightBottom, da.rightBottom, db.rightBottom),
         bottom: mergeUnit(d.ads.direct.bottom, da.bottom ?? da.top, db.bottom ?? db.top),
         placeholder: { ...d.ads.direct.placeholder, ...(da.placeholder || {}), ...(db.placeholder || {}) },
       },

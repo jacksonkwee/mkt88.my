@@ -2,19 +2,30 @@
 
 import { useEffect, useState } from "react";
 
-type Placement = "left" | "right" | "bottom";
+type Placement = "leftTop" | "leftBottom" | "rightTop" | "rightBottom" | "bottom";
+const PLACEMENT_CLASS: Record<Placement, string> = {
+  leftTop: "left-top",
+  leftBottom: "left-bottom",
+  rightTop: "right-top",
+  rightBottom: "right-bottom",
+  bottom: "bottom",
+};
 interface Unit { enabled: boolean; image: string; link: string; }
 interface Ph { enabled: boolean; text: string; link: string; }
 interface DirectAds {
+  leftTop?: Unit;
+  leftBottom?: Unit;
+  rightTop?: Unit;
+  rightBottom?: Unit;
+  bottom?: Unit;
+  /** Older API responses used one slot per side and one top slot. */
   left?: Unit;
   right?: Unit;
-  bottom?: Unit;
-  /** Older API responses used this name before the three placements were split. */
   top?: Unit;
   placeholder?: Ph;
 }
 
-/** Sponsored banners on desktop results pages: left rail, right rail and below the results. */
+/** Sponsored banners on desktop results pages: two per side rail and one below the results. */
 export default function DirectResultAds() {
   const [direct, setDirect] = useState<DirectAds | null>(null);
   useEffect(() => {
@@ -29,15 +40,18 @@ export default function DirectResultAds() {
 
   const unit = (placement: Placement, ad?: Unit) => {
     if (!ad || !ad.enabled || !ad.image) return null;
+    const cssPlacement = PLACEMENT_CLASS[placement];
     return (
-      <div key={placement} className={`mkt-result-ad mkt-result-ad--${placement}`}>
+      <div key={placement} className={`mkt-result-ad mkt-result-ad--${cssPlacement}`}>
         <a href={ad.link || "#"} target={ad.link ? "_blank" : undefined} rel="noreferrer">
-          <img loading="lazy" src={ad.image} alt={`Advertisement (${placement})`} />
+          <img loading="lazy" src={ad.image} alt={`Advertisement (${cssPlacement.replace("-", " ")})`} />
         </a>
       </div>
     );
   };
 
+  const leftTop = direct.leftTop || direct.left;
+  const rightTop = direct.rightTop || direct.right;
   const bottom = direct.bottom || direct.top;
   const bottomAd = unit("bottom", bottom);
   const ph = direct.placeholder;
@@ -54,11 +68,13 @@ export default function DirectResultAds() {
     </div>
   ) : null;
 
-  if (!direct.left && !direct.right && !bottom && !placeholder) return null;
+  if (!leftTop && !direct.leftBottom && !rightTop && !direct.rightBottom && !bottom && !placeholder) return null;
   return (
     <>
-      {unit("left", direct.left)}
-      {unit("right", direct.right)}
+      {unit("leftTop", leftTop)}
+      {unit("leftBottom", direct.leftBottom)}
+      {unit("rightTop", rightTop)}
+      {unit("rightBottom", direct.rightBottom)}
       {bottomAd || placeholder}
     </>
   );
